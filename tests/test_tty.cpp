@@ -261,13 +261,17 @@ TEST_CASE("tty: draw, type, copy, resize, quit, restore", "[tty]")
     p.resize(100, 30);
     CHECK(p.waitFor("\x1b[2J", mark));          // full redraw after SIGWINCH
 
-    p.send("\t");
+    // Click the Marking tab (columns 24-34 of the top row) with an SGR
+    // mouse report, as the terminal would send it.
+    CHECK(p.output().find("\x1b[?1006h") != std::string::npos); // mouse reporting on
+    p.send("\x1b[<0;29;1M\x1b[<0;29;1m");
     CHECK(p.waitForScreen("Marking ▸"));
 
     p.send("\x03");                              // Ctrl-C quits
     CHECK(p.wait() == 0);
     CHECK(p.output().find("\x1b[?1049l") != std::string::npos); // left the alternate screen
     CHECK(p.output().find("\x1b[?25h") != std::string::npos);   // cursor back
+    CHECK(p.output().find("\x1b[?1000l") != std::string::npos); // mouse reporting off
 
     const std::ifstream cfg(dir / "ncolorcode" / "config");
     std::stringstream ss;

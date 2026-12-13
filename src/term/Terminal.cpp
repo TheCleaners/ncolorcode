@@ -21,6 +21,9 @@ namespace {
 // doesn't scroll), and their reverse.
 constexpr std::string_view kEnter = "\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[2J";
 constexpr std::string_view kLeave = "\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l";
+// Button presses/releases and the wheel, reported as CSI < b ; x ; y M/m.
+constexpr std::string_view kMouseOn = "\x1b[?1000h\x1b[?1006h";
+constexpr std::string_view kMouseOff = "\x1b[?1006l\x1b[?1000l";
 
 std::array<int, 2> g_sigPipe{-1, -1}; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): signal handler state
 
@@ -66,13 +69,14 @@ struct Terminal::Saved {
     bool    rawSet = false;
     std::array<struct sigaction, 4> oldActions{};
     bool    handlersSet = false;
+    bool    mouse = false;
 };
 
 namespace {
 constexpr std::array<int, 4> kSignals{SIGINT, SIGTERM, SIGHUP, SIGWINCH};
 }
 
-std::expected<std::unique_ptr<Terminal>, std::string> Terminal::open()
+std::expected<std::unique_ptr<Terminal>, std::string> Terminal::open(bool mouse)
 {
     if (::isatty(STDIN_FILENO) != 1 || ::isatty(STDOUT_FILENO) != 1)
         return std::unexpected("the interactive mode needs a terminal on stdin and stdout");
@@ -106,6 +110,10 @@ std::expected<std::unique_ptr<Terminal>, std::string> Terminal::open()
     s.handlersSet = true;
 
     writeAll(STDOUT_FILENO, kEnter);
+    if (mouse) {
+        writeAll(STDOUT_FILENO, kMouseOn);
+        s.mouse = true;
+    }
     return t;
 }
 
@@ -116,6 +124,8 @@ void Terminal::restore() noexcept
     if (!m_saved)
         return;
     Saved &s = *m_saved;
+    if (s.mouse)
+        writeAll(STDOUT_FILENO, kMouseOff);
     writeAll(STDOUT_FILENO, kLeave);
     if (s.rawSet)
         ::tcsetattr(STDIN_FILENO, TCSAFLUSH, &s.tio);

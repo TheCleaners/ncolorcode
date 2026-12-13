@@ -74,7 +74,8 @@ std::optional<std::filesystem::path> configPath(const term::EnvLookup &env)
 
 int run(const Launch &l, const AppEnv &env)
 {
-    auto opened = term::Terminal::open();
+    State s = initialState(l, env.config ? readFile(*env.config) : std::string{});
+    auto opened = term::Terminal::open(s.mouse);
     if (!opened) {
         std::println(stderr, "ncolorcode: {}", opened.error());
         return 2;
@@ -82,17 +83,18 @@ int run(const Launch &l, const AppEnv &env)
     term::Terminal &tty = **opened;
     const ViewEnv venv{.level = env.level <= term::Level::Mono ? term::Level::Mono : env.level, .ascii = env.ascii};
 
-    State s = initialState(l, env.config ? readFile(*env.config) : std::string{});
     term::KeyDecoder keys;
     term::Grid shown;
+    std::vector<Hit> hits;
     bool fullRedraw = true;
     std::string bytes;
 
     while (!s.quit) {
         const auto [w, h] = tty.size();
-        term::Grid next = view(s, w, h, venv);
-        tty.write(fullRedraw ? term::render(next, venv.level) : term::renderDiff(shown, next, venv.level));
-        shown = std::move(next);
+        Frame next = frame(s, w, h, venv);
+        tty.write(fullRedraw ? term::render(next.grid, venv.level) : term::renderDiff(shown, next.grid, venv.level));
+        shown = std::move(next.grid);
+        hits = std::move(next.hits);
         fullRedraw = false;
 
         const auto ev = tty.wait(keys.pending() ? kEscTimeoutMs : -1, bytes);
@@ -109,7 +111,10 @@ int run(const Launch &l, const AppEnv &env)
             if (!k)
                 break;
             Effects fx;
-            s = update(std::move(s), *k, fx);
+            if (k->code == term::KeyCode::Mouse)
+                s = click(std::move(s), k->mouse, hits);
+            else
+                s = update(std::move(s), *k, fx);
             if (fx.clipboard)
                 tty.write(term::osc52(*fx.clipboard));
         }

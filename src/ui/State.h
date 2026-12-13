@@ -50,6 +50,7 @@ struct State {
     int          paletteIndex = 0;  // highlighted row in the palette overlay
     Theme        theme = Theme::Dark;
     std::string  flash;             // one-shot message ("copied 4.7 kΩ ±5%")
+    bool         mouse = true;      // setting only: report the mouse (off keeps terminal selection)
     bool         quit = false;
     friend bool operator==(const State &, const State &) = default;
 };
@@ -60,6 +61,40 @@ struct Effects {
 };
 
 [[nodiscard]] State update(State s, const term::Key &key, Effects &fx);
+
+// --- mouse (docs/ux.md §5) ----------------------------------------------------
+//
+// The view reports what is clickable where (Hit); click() maps a mouse event
+// on those regions to a state change. Both are pure, so mouse behaviour is
+// tested like keys are. Every action here also has a key.
+
+struct Action {
+    enum class Kind : std::uint8_t {
+        None,
+        Screen,        // value: 0 Bands, 1 Marking
+        Part,          // value: Part
+        BandCount,     // value: count
+        Slot,          // value: slot index; click focuses (again: palette), wheel steps
+        PaletteRow,    // value: row in validColours(); click sets, wheel scrolls
+        CloseOverlay,
+        MarkingPart,   // cycles auto, R, L, C
+        MarkingCursor, // value: byte offset in the field
+    };
+    Kind kind = Kind::None;
+    int  value = 0;
+    friend bool operator==(const Action &, const Action &) = default;
+};
+
+struct Hit {
+    int x = 0, y = 0, w = 0, h = 0;
+    Action action;
+};
+
+// The action under (x, y): the last region added wins, so overlays, which
+// are drawn last, take precedence.
+[[nodiscard]] Action actionAt(std::span<const Hit> hits, int x, int y);
+
+[[nodiscard]] State click(State s, const term::MouseEvent &m, std::span<const Hit> hits);
 
 // --- band-slot model (shared by update() and the view) ---------------------
 

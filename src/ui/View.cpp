@@ -237,7 +237,7 @@ Drawing layoutDrawing(const BandsState &b, int width)
 
 // A three-row part: leads, a shaded body, the bands, and the codes below.
 void drawPart(Grid &g, int y, const BandsState &b, const std::array<std::optional<Colour>, kMaxBands> &slots,
-              int focus, const Paint &p, const Glyphs &gl, int width)
+              int focus, const Paint &p, const Glyphs &gl, int width, std::vector<Hit> *hits)
 {
     const Drawing d = layoutDrawing(b, width);
     if (d.bands.empty())
@@ -284,12 +284,15 @@ void drawPart(Grid &g, int y, const BandsState &b, const std::array<std::optiona
         const std::string label = c ? std::string(info(*c).code) : std::string("--");
         const bool focused = std::cmp_equal(i, focus);
         g.put(bg.x + (bg.w - 2) / 2, y + 3, label, focused ? p.focusTitle : (c ? p.bold : p.dim));
+        if (hits != nullptr) // the band and its label, with a cell of slack either side
+            hits->push_back({.x = bg.x - 1, .y = y, .w = bg.w + 2, .h = 4,
+                             .action = {.kind = Action::Kind::Slot, .value = static_cast<int>(i)}});
     }
 }
 
 // One-row part: "━━ YE VT RD   GD ━━" with codes inside the bands.
 int drawStrip(Grid &g, int x, int y, std::span<const std::optional<Colour>> bands, Part part, int focus,
-              const Paint &p, const Glyphs &gl)
+              const Paint &p, const Glyphs &gl, std::vector<Hit> *hits)
 {
     const int n = static_cast<int>(bands.size());
     const int tolIndex = (n == 4 || n == 5) ? n - 1 : (n == 6 ? n - 2 : -1);
@@ -305,6 +308,8 @@ int drawStrip(Grid &g, int x, int y, std::span<const std::optional<Colour>> band
         Style st = c ? bandStyle(*c, p) : (p.colour ? Style{.fg = term::rgb(0x555555), .bg = body, .attrs = 0} : plain(attr::Dim));
         if (i == focus)
             st.attrs |= attr::Underline;
+        if (hits != nullptr)
+            hits->push_back({.x = x, .y = y, .w = 4, .h = 1, .action = {.kind = Action::Kind::Slot, .value = i}});
         x = g.put(x, y, std::format(" {} ", c ? info(*c).code : std::string_view("--")), st);
     }
     x = g.put(x, y, " ", bodySt);
@@ -313,17 +318,19 @@ int drawStrip(Grid &g, int x, int y, std::span<const std::optional<Colour>> band
 
 // --- screen pieces ---------------------------------------------------------------
 
-void drawTitle(Grid &g, const State &s, const Paint &p, const ViewEnv &env, int width)
+void drawTitle(Grid &g, const State &s, const Paint &p, const ViewEnv &env, int width, std::vector<Hit> &hits)
 {
     g.fill(0, 0, width, 1, p.bar);
     int x = g.put(0, 0, " ncolorcode ", p.barBold);
     x += 2;
-    const auto tab = [&](std::string_view name, bool active) {
+    const auto tab = [&](std::string_view name, bool active, int screen) {
         const std::string label = active ? std::format("[ {} ]", name) : std::format("  {}  ", name);
+        const int x0 = x;
         x = g.put(x, 0, label, active ? p.tabActive : p.tabInactive) + 1;
+        hits.push_back({.x = x0, .y = 0, .w = x - x0, .h = 1, .action = {.kind = Action::Kind::Screen, .value = screen}});
     };
-    tab("Bands", s.screen == Screen::Bands);
-    tab("Marking", s.screen == Screen::Marking);
+    tab("Bands", s.screen == Screen::Bands, 0);
+    tab("Marking", s.screen == Screen::Marking, 1);
     std::string right(term::levelName(env.level));
     if (s.theme != Theme::Dark)
         right += std::format(" {} {}", env.ascii ? "-" : "·", themeName(s.theme));
@@ -343,37 +350,37 @@ void drawFooter(Grid &g, const State &s, const Paint &p, std::string_view hints,
     g.put(1, y, fit(hints, width - 2, ascii), p.dim);
 }
 
-std::string partSelector(Part part, bool narrow)
-{
-    const auto one = [&](Part q, std::string_view full, std::string_view letter) {
-        if (narrow)
-            return part == q ? std::format("[{}]", letter) : std::format(" {} ", letter);
-        // "[R]esistor", but "[L]Inductor": L isn't Inductor's first letter.
-        const std::string_view rest = full.starts_with(letter) ? full.substr(1) : full;
-        return part == q ? std::format("[{}]{}", letter, rest) : std::format("({}){}", letter, rest);
-    };
-    return std::format("{} {} {}", one(Part::Resistor, "Resistor", "R"), one(Part::Inductor, "Inductor", "L"),
-                       one(Part::Capacitor, "Capacitor", "C"));
-}
-
-// "Part  [R]esistor (L)nductor (C)apacitor      Bands  3 [4] 5 6"
-void drawPartLine(Grid &g, int y, const BandsState &b, const Paint &p, int width)
+// "Part  [R]esistor (L)Inductor (C)apacitor      Bands 3 [4] 5 6 1", each
+// choice clickable. Narrow terminals get "[R]  L   C".
+void drawPartLine(Grid &g, int y, const BandsState &b, const Paint &p, int width, std::vector<Hit> &hits)
 {
     const bool narrow = width < 80;
     int x = g.put(2, y, "Part  ", p.dim);
-    // Highlight the bracketed (current) choice.
-    const std::string sel = partSelector(b.part, narrow);
-    const auto open = sel.find('[');
-    const auto close = sel.find(']');
-    x = g.put(x, y, sel.substr(0, open), p.text);
-    x = g.put(x, y, sel.substr(open, close - open + 1), p.accent);
-    if (!narrow) {
-        // "[R]esistor": the rest of the current word is accented too.
-        const auto end = sel.find(' ', close);
-        x = g.put(x, y, sel.substr(close + 1, end - close - 1), p.accent);
-        g.put(x, y, sel.substr(end), p.text);
-    } else {
-        g.put(x, y, sel.substr(close + 1), p.text);
+    struct Choice {
+        Part part;
+        std::string_view letter;
+        std::string_view word;
+    };
+    static constexpr std::array<Choice, 3> kChoices{{
+        {.part = Part::Resistor, .letter = "R", .word = "Resistor"},
+        {.part = Part::Inductor, .letter = "L", .word = "Inductor"},
+        {.part = Part::Capacitor, .letter = "C", .word = "Capacitor"},
+    }};
+    for (const Choice &c : kChoices) {
+        const bool cur = b.part == c.part;
+        std::string label;
+        if (narrow) {
+            label = cur ? std::format("[{}]", c.letter) : std::format(" {} ", c.letter);
+        } else {
+            // "[R]esistor", but "[L]Inductor": L isn't Inductor's first letter.
+            const std::string_view rest = c.word.starts_with(c.letter) ? c.word.substr(1) : c.word;
+            label = cur ? std::format("[{}]{}", c.letter, rest) : std::format("({}){}", c.letter, rest);
+        }
+        const int x0 = x;
+        x = g.put(x, y, label, cur ? p.accent : p.text);
+        hits.push_back({.x = x0, .y = y, .w = x - x0, .h = 1,
+                        .action = {.kind = Action::Kind::Part, .value = static_cast<int>(c.part)}});
+        x = g.put(x, y, " ", p.text);
     }
 
     // "Bands 3 [4] 5 6 1": single spaces, the current count bracketed.
@@ -388,13 +395,16 @@ void drawPartLine(Grid &g, int y, const BandsState &b, const Paint &p, int width
         if (!first)
             xx = g.put(xx, y, " ", p.text);
         first = false;
+        const int x0 = xx;
         xx = g.put(xx, y, n == b.count ? std::format("[{}]", n) : std::to_string(n),
                    n == b.count ? p.accent : p.text);
+        hits.push_back({.x = x0, .y = y, .w = xx - x0, .h = 1, .action = {.kind = Action::Kind::BandCount, .value = n}});
     }
 }
 
 // Slot boxes (full tier): title border, swatch + name + meaning.
-void drawSlotBoxes(Grid &g, int y, const BandsState &b, const Paint &p, const Glyphs &gl, int width, bool ascii)
+void drawSlotBoxes(Grid &g, int y, const BandsState &b, const Paint &p, const Glyphs &gl, int width, bool ascii,
+                   std::vector<Hit> &hits)
 {
     const auto roles = slotRoles(b);
     const int n = b.count;
@@ -405,6 +415,7 @@ void drawSlotBoxes(Grid &g, int y, const BandsState &b, const Paint &p, const Gl
         const bool focused = i == b.focus;
         const Style border = focused ? p.focusBorder : p.border;
         box(g, x, y, bw, 3, gl, border, false);
+        hits.push_back({.x = x, .y = y, .w = bw, .h = 3, .action = {.kind = Action::Kind::Slot, .value = i}});
         const std::string title = fit(slotTitle(b, i), bw - 6, ascii);
         g.put(x + 2, y, std::format(" {} ", title), focused ? p.focusTitle : p.dim);
         const auto &c = b.slots.at(sz(i));
@@ -429,12 +440,14 @@ void drawSlotBoxes(Grid &g, int y, const BandsState &b, const Paint &p, const Gl
 }
 
 // Slot lines (medium/compact tiers): "› 1st digit   YE yellow  4".
-int drawSlotLines(Grid &g, int y, const BandsState &b, const Paint &p, const Glyphs &gl, int width, bool ascii)
+int drawSlotLines(Grid &g, int y, const BandsState &b, const Paint &p, const Glyphs &gl, int width, bool ascii,
+                  std::vector<Hit> &hits)
 {
     const auto roles = slotRoles(b);
     for (int i = 0; i < b.count; ++i) {
         const bool focused = i == b.focus;
         const auto &c = b.slots.at(sz(i));
+        hits.push_back({.x = 2, .y = y + i, .w = width - 4, .h = 1, .action = {.kind = Action::Kind::Slot, .value = i}});
         int x = g.put(2, y + i, focused ? gl.arrow : " ", p.accent);
         x = g.put(x + 1, y + i, std::format("{:<13}", fit(slotTitle(b, i), 13, ascii)), focused ? p.focusTitle : p.dim);
         x += 1;
@@ -562,7 +575,8 @@ void drawHelp(Grid &g, const Paint &p, const Glyphs &gl, int width, int height, 
     }
 }
 
-void drawPalette(Grid &g, const State &s, const Paint &p, const Glyphs &gl, int width, int height, bool ascii)
+void drawPalette(Grid &g, const State &s, const Paint &p, const Glyphs &gl, int width, int height, bool ascii,
+                 std::vector<Hit> &hits)
 {
     const BandsState &b = s.bands;
     const auto valid = validColours(b, b.focus);
@@ -575,13 +589,17 @@ void drawPalette(Grid &g, const State &s, const Paint &p, const Glyphs &gl, int 
     g.fill(x, y, w, h, p.overlay);
     box(g, x, y, w, h, gl, p.overlayBorder, true);
     g.put(x + 2, y, std::format(" {} ", slotTitle(b, b.focus)), p.overlayBorder);
+    // The whole box scrolls with the wheel; rows also take clicks.
+    hits.push_back({.x = x, .y = y, .w = w, .h = h, .action = {.kind = Action::Kind::PaletteRow, .value = -1}});
     const int rows = h - 2;
     const int top = std::clamp(s.paletteIndex - rows + 1, 0, std::max(0, static_cast<int>(valid.size()) - rows));
-    for (int i = 0; i < rows && top + std::cmp_less(i, valid.size()); ++i) {
+    for (int i = 0; i < rows && std::cmp_less(top + i, valid.size()); ++i) {
         const Colour c = valid[sz(top + i)];
         const bool hi = top + i == s.paletteIndex;
         const Style row = hi ? p.overlayHi : p.overlay;
         g.fill(x + 1, y + 1 + i, w - 2, 1, row);
+        hits.push_back({.x = x + 1, .y = y + 1 + i, .w = w - 2, .h = 1,
+                        .action = {.kind = Action::Kind::PaletteRow, .value = top + i}});
         const int xx = g.put(x + 2, y + 1 + i, std::format(" {} ", info(c).code), bandStyle(c, p));
         g.put(xx + 1, y + 1 + i, fit(std::format("{:<7} {}", info(c).name, colourMeaning(c, role, ascii)), x + w - xx - 3, ascii), row);
     }
@@ -589,24 +607,25 @@ void drawPalette(Grid &g, const State &s, const Paint &p, const Glyphs &gl, int 
 
 // --- screens ---------------------------------------------------------------------
 
-void drawBands(Grid &g, const State &s, Tier tier, const Paint &p, const Glyphs &gl, const ViewEnv &env, int width, int height)
+void drawBands(Grid &g, const State &s, Tier tier, const Paint &p, const Glyphs &gl, const ViewEnv &env, int width,
+               int height, std::vector<Hit> &hits)
 {
     const BandsState &b = s.bands;
-    drawPartLine(g, 2, b, p, width);
+    drawPartLine(g, 2, b, p, width, hits);
     const Result r = bandsResult(b, env.ascii);
     int y = 4;
     if (tier == Tier::Full) {
-        drawPart(g, y, b, b.slots, b.focus, p, gl, width);
+        drawPart(g, y, b, b.slots, b.focus, p, gl, width, &hits);
         y += 5;
-        drawSlotBoxes(g, y, b, p, gl, width, env.ascii);
+        drawSlotBoxes(g, y, b, p, gl, width, env.ascii, hits);
         y += 4;
     } else {
         if (tier == Tier::Medium) {
             const std::span<const std::optional<Colour>> shown(b.slots.data(), sz(b.count));
-            drawStrip(g, 3, y, shown, b.part, b.focus, p, gl);
+            drawStrip(g, 3, y, shown, b.part, b.focus, p, gl, &hits);
             y += 2;
         }
-        y = drawSlotLines(g, y, b, p, gl, width, env.ascii) + 1;
+        y = drawSlotLines(g, y, b, p, gl, width, env.ascii, hits) + 1;
     }
     drawResult(g, 2, y, width - 4, height - 1 - y, r, p, gl, tier != Tier::Compact, env.ascii, "also marked: ");
     const std::string_view hints = env.ascii
@@ -615,7 +634,8 @@ void drawBands(Grid &g, const State &s, Tier tier, const Paint &p, const Glyphs 
     drawFooter(g, s, p, hints, width, height, env.ascii);
 }
 
-void drawMarking(Grid &g, const State &s, Tier tier, const Paint &p, const Glyphs &gl, const ViewEnv &env, int width, int height)
+void drawMarking(Grid &g, const State &s, Tier tier, const Paint &p, const Glyphs &gl, const ViewEnv &env, int width,
+                 int height, std::vector<Hit> &hits)
 {
     const MarkingState &m = s.marking;
     // Field: "Marking ▸ 4K7▏".
@@ -635,7 +655,19 @@ void drawMarking(Grid &g, const State &s, Tier tier, const Paint &p, const Glyph
         ? std::string(term::truncateText(std::string_view(m.text).substr(m.cursor), 1))
         : std::string(gl.cursor);
     g.set(cx, 2, under, p.colour ? Style{.fg = term::rgb(0x1b1b1b), .bg = term::rgb(0xf0c46c), .attrs = 0} : plain(attr::Reverse));
-    g.put(width - 2 - term::textWidth(partLabel), 2, partLabel, m.part ? p.accent : p.dim);
+    const int px = width - 2 - term::textWidth(partLabel);
+    g.put(px, 2, partLabel, m.part ? p.accent : p.dim);
+    hits.push_back({.x = px, .y = 2, .w = term::textWidth(partLabel), .h = 1, .action = {.kind = Action::Kind::MarkingPart, .value = 0}});
+    // Clicking in the field moves the cursor there (past the end: to the end).
+    {
+        std::size_t offset = term::truncateText(m.text, scroll).size();
+        for (int col = 0; col < fieldW; ++col) {
+            hits.push_back({.x = x + col, .y = 2, .w = 1, .h = 1,
+                            .action = {.kind = Action::Kind::MarkingCursor, .value = static_cast<int>(offset)}});
+            if (offset < m.text.size())
+                offset += term::truncateText(std::string_view(m.text).substr(offset), 1).size();
+        }
+    }
 
     const Result r = markingResult(m, env.ascii);
     const int bandsRows = !r.bands ? 0 : (tier == Tier::Full ? 5 : (tier == Tier::Medium ? 2 : 0));
@@ -653,11 +685,11 @@ void drawMarking(Grid &g, const State &s, Tier tier, const Paint &p, const Glyph
         shown.count = static_cast<int>(r.bands->size());
         shown.slots = slots;
         if (tier == Tier::Full) {
-            drawPart(g, y, shown, slots, -1, p, gl, width);
+            drawPart(g, y, shown, slots, -1, p, gl, width, nullptr);
         } else {
             const std::span<const std::optional<Colour>> sp(slots.data(), r.bands->size());
             const int xx = g.put(2, y, "bands ", p.dim);
-            drawStrip(g, xx, y, sp, r.bandsPart, -1, p, gl);
+            drawStrip(g, xx, y, sp, r.bandsPart, -1, p, gl, nullptr);
         }
     }
     if (examplesRow > 0)
@@ -681,9 +713,11 @@ Tier tierFor(int width, int height) noexcept
     return Tier::Full;
 }
 
-Grid view(const State &s, int width, int height, const ViewEnv &env)
+Frame frame(const State &s, int width, int height, const ViewEnv &env)
 {
-    Grid g(width, height);
+    Frame f{.grid = Grid(width, height), .hits = {}};
+    Grid &g = f.grid;
+    std::vector<Hit> &hits = f.hits;
     const Paint p = paintFor(s.theme, env.level);
     const Glyphs gl = glyphs(env.ascii);
     const Tier tier = tierFor(width, height);
@@ -691,19 +725,30 @@ Grid view(const State &s, int width, int height, const ViewEnv &env)
         const std::string msg = "terminal too small (needs 40x12)";
         const int y = height / 2;
         g.put(centreX(width, term::textWidth(msg)), y, fit(msg, width, env.ascii), p.warn);
-        return g;
+        return f;
     }
-    drawTitle(g, s, p, env, width);
+    drawTitle(g, s, p, env, width, hits);
     hline(g, 0, 1, width, gl.rule, p.border);
     if (s.screen == Screen::Bands)
-        drawBands(g, s, tier, p, gl, env, width, height);
+        drawBands(g, s, tier, p, gl, env, width, height, hits);
     else
-        drawMarking(g, s, tier, p, gl, env, width, height);
+        drawMarking(g, s, tier, p, gl, env, width, height, hits);
+    if (s.overlay != Overlay::None) {
+        // An overlay is modal: clicking outside it closes it, nothing below
+        // reacts.
+        hits.clear();
+        hits.push_back({.x = 0, .y = 0, .w = width, .h = height, .action = {.kind = Action::Kind::CloseOverlay, .value = 0}});
+    }
     if (s.overlay == Overlay::Help)
         drawHelp(g, p, gl, width, height, env.ascii);
     else if (s.overlay == Overlay::Palette && s.screen == Screen::Bands)
-        drawPalette(g, s, p, gl, width, height, env.ascii);
-    return g;
+        drawPalette(g, s, p, gl, width, height, env.ascii, hits);
+    return f;
+}
+
+Grid view(const State &s, int width, int height, const ViewEnv &env)
+{
+    return frame(s, width, height, env).grid;
 }
 
 } // namespace ncc::ui

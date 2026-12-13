@@ -8,6 +8,7 @@ add_executable(ncolorcode_tests
     test_marking.cpp
     test_term_colour.cpp
     test_tty.cpp
+    test_ui_mouse.cpp
     test_ui_state.cpp
     test_ui_view.cpp
     test_value.cpp

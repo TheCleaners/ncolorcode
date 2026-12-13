@@ -20,8 +20,9 @@ namespace ncc::term {
 
 class Terminal {
 public:
-    // Enter raw mode and the alternate screen on stdin/stdout.
-    [[nodiscard]] static std::expected<std::unique_ptr<Terminal>, std::string> open();
+    // Enter raw mode and the alternate screen on stdin/stdout; with `mouse`,
+    // also turn on SGR mouse reporting (modes 1000 + 1006).
+    [[nodiscard]] static std::expected<std::unique_ptr<Terminal>, std::string> open(bool mouse);
 
     Terminal(const Terminal &) = delete;
     Terminal &operator=(const Terminal &) = delete;

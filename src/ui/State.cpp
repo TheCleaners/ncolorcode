@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <charconv>
 #include <format>
+#include <ranges>
 #include <utility>
 
 #include "core/Marking.h"
@@ -300,6 +301,95 @@ void markingKey(State &s, const Key &k)
 
 } // namespace
 
+Action actionAt(std::span<const Hit> hits, int x, int y)
+{
+    for (const Hit &h : std::views::reverse(hits)) {
+        if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h)
+            return h.action;
+    }
+    return {};
+}
+
+State click(State s, const term::MouseEvent &m, std::span<const Hit> hits)
+{
+    const bool wheelUp = m.button == 64;
+    const bool wheelDown = m.button == 65;
+    const bool leftPress = m.button == 0 && m.press;
+    if (!wheelUp && !wheelDown && !leftPress)
+        return s; // releases, drags and other buttons do nothing
+    const Action a = actionAt(hits, m.x, m.y);
+    if (a.kind == Action::Kind::None)
+        return s;
+    s.flash.clear();
+    const int dir = wheelUp ? -1 : 1;
+    switch (a.kind) {
+    case Action::Kind::None:
+        break;
+    case Action::Kind::Screen:
+        if (leftPress)
+            s.screen = a.value == 0 ? Screen::Bands : Screen::Marking;
+        break;
+    case Action::Kind::Part:
+        if (leftPress)
+            setPart(s.bands, static_cast<Part>(a.value));
+        break;
+    case Action::Kind::BandCount:
+        if (leftPress) {
+            const auto counts = bandCounts(s.bands.part);
+            if (std::ranges::find(counts, a.value) != counts.end())
+                setCount(s.bands, a.value);
+        }
+        break;
+    case Action::Kind::Slot:
+        if (a.value < 0 || a.value >= s.bands.count)
+            break;
+        if (leftPress) {
+            if (s.bands.focus == a.value) { // a second click opens the palette
+                Effects none;
+                s = update(std::move(s), term::Key::of(term::KeyCode::Enter), none);
+            } else {
+                s.bands.focus = a.value;
+            }
+        } else {
+            s.bands.focus = a.value;
+            stepColour(s.bands, dir);
+        }
+        break;
+    case Action::Kind::PaletteRow: {
+        const auto valid = validColours(s.bands, s.bands.focus);
+        const int n = static_cast<int>(valid.size());
+        if (n == 0)
+            break;
+        if (leftPress && a.value >= 0 && a.value < n) {
+            setSlot(s.bands, valid.at(idx(a.value)));
+            s.overlay = Overlay::None;
+        } else if (!leftPress) {
+            s.paletteIndex = std::clamp(s.paletteIndex + dir, 0, n - 1);
+        }
+        break;
+    }
+    case Action::Kind::CloseOverlay:
+        if (leftPress)
+            s.overlay = Overlay::None;
+        break;
+    case Action::Kind::MarkingPart:
+        if (leftPress) {
+            Effects none;
+            s = update(std::move(s), term::Key::f(3), none);
+        }
+        break;
+    case Action::Kind::MarkingCursor:
+        if (leftPress) {
+            s.marking.cursor = std::min(static_cast<std::size_t>(std::max(a.value, 0)), s.marking.text.size());
+            while (s.marking.cursor > 0 && s.marking.cursor < s.marking.text.size() &&
+                   isContinuation(s.marking.text[s.marking.cursor]))
+                --s.marking.cursor;
+        }
+        break;
+    }
+    return s;
+}
+
 std::string_view themeName(Theme t) noexcept
 {
     switch (t) {
@@ -510,9 +600,9 @@ std::string saveSettings(const State &s)
     case Part::Capacitor: partName = "capacitor"; break;
     }
     return std::format("# ncolorcode settings (rewritten on exit)\n"
-                       "theme = {}\nscreen = {}\npart = {}\nbands = {}\n",
+                       "theme = {}\nscreen = {}\npart = {}\nbands = {}\nmouse = {}\n",
                        themeName(s.theme), s.screen == Screen::Bands ? "bands" : "marking",
-                       partName, s.bands.count);
+                       partName, s.bands.count, s.mouse ? "on" : "off");
 }
 
 State loadSettings(State s, std::string_view text)
@@ -535,6 +625,9 @@ State loadSettings(State s, std::string_view text)
         const std::string_view val = trim(line.substr(eq + 1));
         if (key == "theme") {
             if (const auto t = parseTheme(val)) s.theme = *t;
+        } else if (key == "mouse") {
+            if (val == "on") s.mouse = true;
+            else if (val == "off") s.mouse = false;
         } else if (key == "screen") {
             if (val == "bands") s.screen = Screen::Bands;
             else if (val == "marking") s.screen = Screen::Marking;

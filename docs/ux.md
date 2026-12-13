@@ -1,7 +1,7 @@
 # ncolorcode UX design
 
-Status: **agreed v1 spec** (2026-12-13). The CLI (§4) and the keyboard TUI
-(§2.1, §2.2, §5–§7) are implemented. Not yet: mouse support, `--json`, and
+Status: **agreed v1 spec** (2026-12-13). The CLI (§4) and the TUI with keyboard
+and mouse (§2.1, §2.2, §5–§7) are implemented. Not yet: `--json` and
 capacitor colour codes.
 The code follows this document, not the other way round; when behaviour
 changes, update this document in the same commit. Decisions on the open
@@ -276,11 +276,19 @@ shortcuts work only on Bands, because on Marking letters are text.
 | `Ctrl-C` | `q` | Quit (always restores the terminal) |
 | `Esc` | | Close an overlay, or clear the field / bands |
 
-**Mouse** (after the keyboard path is complete, still v1): click a band slot
-to focus it, click a palette colour to set it, scroll over a slot to step
-through its colours, click a tab, the part type or the band count. It uses SGR
-mouse reporting (mode 1006), and every mouse action has a keyboard
-equivalent.
+**Mouse:** uses SGR mouse reporting (modes 1000 + 1006), and every mouse
+action has a keyboard equivalent.
+- Click a tab, a part type or a band count to choose it.
+- Click a band (in the drawing or its slot box) to focus it; click the
+  focused one again to open its palette. The wheel over a band steps through
+  its valid colours.
+- In the palette, click a colour to set it; the wheel scrolls.
+- Overlays are modal: a click outside one closes it, and nothing below
+  reacts.
+- On Marking, a click in the field moves the cursor there, and a click on
+  `part:` cycles auto, R, L, C.
+- With mouse reporting on, most terminals still select text with Shift held.
+  `mouse = off` in the settings file turns reporting off entirely.
 
 **Marking field editing:** `←` `→` `Home` `End`, `Backspace`, `Delete`,
 `Ctrl-A` / `Ctrl-E` (start / end), `Ctrl-U` / `Ctrl-K` (delete to start / end),
@@ -295,8 +303,8 @@ ARGS…` opens it pre-filled: colours go to Bands, anything else to Marking.
 Pre-fills win over the saved screen and band count.
 
 Settings saved between runs in `$XDG_CONFIG_HOME/ncolorcode/config` (or
-`~/.config/ncolorcode/config`): theme, last screen, part type, band count.
-Nothing else. The file is `key = value` lines, rewritten on exit; unknown or
+`~/.config/ncolorcode/config`): theme, last screen, part type, band count,
+and `mouse = on|off` (only set by hand). Nothing else. The file is `key = value` lines, rewritten on exit; unknown or
 invalid lines are ignored.
 
 ## 6. Colour levels
