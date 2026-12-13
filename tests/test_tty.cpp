@@ -19,7 +19,15 @@
 #include <string>
 
 #include <poll.h>
+// forkpty(): <pty.h> on Linux, <util.h> on NetBSD/OpenBSD/macOS,
+// <libutil.h> on FreeBSD; libutil everywhere but macOS.
+#if __has_include(<pty.h>)
 #include <pty.h>
+#elif __has_include(<util.h>)
+#include <util.h>
+#else
+#include <libutil.h>
+#endif
 #include <sys/ioctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -122,7 +130,8 @@ class PtyProcess {
 public:
     explicit PtyProcess(const std::filesystem::path &configHome)
     {
-        const winsize ws{.ws_row = 24, .ws_col = 80, .ws_xpixel = 0, .ws_ypixel = 0};
+        // Not const: NetBSD's forkpty() takes a non-const winsize *.
+        winsize ws{.ws_row = 24, .ws_col = 80, .ws_xpixel = 0, .ws_ypixel = 0}; // NOLINT(misc-const-correctness)
         m_pid = ::forkpty(&m_fd, nullptr, nullptr, &ws);
         if (m_pid == 0) {
             ::setenv("TERM", "xterm-256color", 1);    // NOLINT(concurrency-mt-unsafe)

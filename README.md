@@ -97,6 +97,31 @@ Build output goes to `build/<preset>/`. Install with
 `cmake --install build/release --prefix /usr/local`. Pass
 `-DNCOLORCODE_INSTALL_ALIAS=OFF` to skip installing the `nco` symlink.
 
+### NetBSD and FreeBSD
+
+Tested on NetBSD 11.1 and FreeBSD 15.1 (amd64): the full test suite passes
+on both, including the pseudo-terminal test of the interactive app.
+
+- **FreeBSD:** the base Clang (19) works as is:
+  `pkg install cmake ninja catch2`, then the plain CMake commands above.
+- **NetBSD:** the base GCC (12) is too old for C++23's `<print>`. Use GCC 14
+  or newer from pkgsrc, pointing the binary at its own `libstdc++`:
+
+  ```sh
+  pkgin install gcc15 cmake ninja-build catch2
+  cmake -B build -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_CXX_COMPILER=/usr/pkg/gcc15/bin/g++ \
+        -DCMAKE_EXE_LINKER_FLAGS=-Wl,-R/usr/pkg/gcc15/lib
+  cmake --build build && ctest --test-dir build
+  ```
+
+  pkgsrc's Clang also works with `libc++`
+  (`-DCMAKE_CXX_FLAGS="-stdlib=libc++ -I/usr/pkg/include/c++/v1"
+  -DCMAKE_EXE_LINKER_FLAGS="-stdlib=libc++ -L/usr/pkg/lib -Wl,-R/usr/pkg/lib"`),
+  but then
+  build without tests (`-DNCOLORCODE_BUILD_TESTS=OFF`): pkgsrc's Catch2 is
+  built against GCC's `libstdc++`.
+
 ### Debian package
 
 `debian/` builds a `.deb` (with the man page and the `nco` alias). CI builds
