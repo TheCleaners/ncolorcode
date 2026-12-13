@@ -59,6 +59,7 @@ target_link_libraries(ncolorcode_core PRIVATE ncolorcode_warnings)
 # --- app: terminal styling, palette and the CLI (pure: strings in, strings out)
 add_library(ncolorcode_app STATIC
     src/cli/Cli.cpp
+    src/cli/Json.cpp
     src/term/Colour.cpp
     src/term/Grid.cpp
     src/term/Keys.cpp

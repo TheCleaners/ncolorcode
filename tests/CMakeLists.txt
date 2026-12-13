@@ -4,6 +4,7 @@ add_executable(ncolorcode_tests
     test_colour.cpp
     test_eseries.cpp
     test_grid.cpp
+    test_json.cpp
     test_keys.cpp
     test_marking.cpp
     test_term_colour.cpp

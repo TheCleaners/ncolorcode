@@ -1,0 +1,45 @@
+{
+  "schema": "ncolorcode/1",
+  "input": {
+    "kind": "marking",
+    "text": "104Z",
+    "part": null
+  },
+  "ok": true,
+  "best": 0,
+  "readings": [
+    {
+      "valid": true,
+      "part": "capacitor",
+      "scheme": "3-digit capacitor code",
+      "explanation": "10 × 10⁴ pF",
+      "value": 0.0000001,
+      "unit": "farad",
+      "text": "100 nF",
+      "zero_ohm": false,
+      "tolerance": {
+        "letter": "Z",
+        "minus_percent": 20,
+        "plus_percent": 80,
+        "absolute": null,
+        "implied": false
+      },
+      "min": 0.00000008,
+      "max": 0.00000018,
+      "rated_volts": null,
+      "series": [
+        "E6",
+        "E12",
+        "E24",
+        "E48",
+        "E96",
+        "E192"
+      ],
+      "notes": []
+    }
+  ],
+  "markings": [
+    "100n"
+  ],
+  "bands": null
+}

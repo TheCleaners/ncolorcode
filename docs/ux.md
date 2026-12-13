@@ -1,7 +1,7 @@
 # ncolorcode UX design
 
-Status: **agreed v1 spec** (2026-12-13). The CLI (§4) and the TUI with keyboard
-and mouse (§2.1, §2.2, §5–§7) are implemented. Not yet: `--json` and
+Status: **agreed v1 spec** (2026-12-13). The CLI (§4, including `--json`) and
+the TUI with keyboard and mouse (§2.1, §2.2, §5–§7) are implemented. Not yet:
 capacitor colour codes.
 The code follows this document, not the other way round; when behaviour
 changes, update this document in the same commit. Decisions on the open
@@ -182,7 +182,8 @@ nco VALUE                   value → bands/codes nco 4.7k · nco 10uH · nco 10
 - Otherwise a single argument is a marking or a value. A unit (`Ω`, `ohm`,
   `H`, `F`, `uH`, `nF`…) or a decimal point means it's a value.
   Letter-decimal codes like `4K7`, `R47` and `2n2` are markings; they decode
-  to the same thing as the value anyway.
+  to the same thing as the value anyway. Capacitors' `N` and `P` work in
+  capitals too (`4N7`, `3P3`), but `M` is always mega and `m` milli.
 
 **Options:**
 
@@ -191,7 +192,7 @@ nco VALUE                   value → bands/codes nco 4.7k · nco 10uH · nco 10
 | `-t, --type r\|l\|c` | Force the part type (default: auto) |
 | `-b, --bands 4\|5` | Bands for value-to-bands output (default: 4 when the value has two significant digits, else 5). Not 6: the tempco band can't be inferred from a value. |
 | `-i, --interactive` | Open the TUI pre-filled with the arguments |
-| `--json` | Machine-readable output (schema TBD, versioned) |
+| `--json` | Machine-readable output, schema `ncolorcode/1` (below) |
 | `--color=auto\|always\|never` | `auto` respects the `NO_COLOR` environment variable and non-tty output |
 | `-h`, `-V` | Help, version |
 
@@ -260,6 +261,45 @@ $ nco 2A104K | cat                  # EIA voltage code + tolerance letter
 **Exit codes:** `0` decoded; `1` well-formed but not valid (e.g. gold as a
 first band); `2` usage error. When an input has alternatives, the exit code is
 still 0 and the alternatives are printed.
+
+**`--json`** prints one document on stdout, whatever happened to the input;
+the exit codes don't change. Option errors (and `--json` with no input, or
+with `-i`) still go to stderr. Schema `ncolorcode/1`:
+
+- `schema`: `"ncolorcode/1"`. A breaking change bumps the number; new
+  fields can be added without one.
+- `input`: `{kind: "bands", bands: [colour names], part}` or
+  `{kind: "marking", text, part}`. `part` is the forced `-t` part or `null`.
+- `ok`: some reading is valid. `best`: the index of the reading the text
+  output leads with, or `null`.
+- `readings`: every reading considered, best first. For bands, the chosen
+  part type comes first, both directions, then (without `-t`) the other part
+  type's readings. Each reading has:
+  - `valid`, `part` (`resistor`, `inductor`, `capacitor`) and `scheme`.
+    Band readings also have `reversed`.
+  - If not valid: `error: {band, message}`, with `band` counted from 1 in
+    the reading's own direction.
+  - `value` and `unit` (`ohm`, `henry`, `farad`), plus `text`, the formatted
+    value.
+  - `zero_ohm`.
+  - `tolerance`: `{letter, minus_percent, plus_percent, absolute, implied}`
+    or `null`. A tolerance is either in percent (possibly asymmetric, `Z` is
+    −20/+80) or `absolute` in the value's unit (`C` on a 1.5 pF capacitor is
+    ±0.25 pF). `implied` means there was no tolerance band (±20 %).
+  - `min` and `max` (`null` without a tolerance).
+  - Bands only: `tempco_ppm`, `expected_series` and `in_expected_series`.
+  - Markings only: `explanation` and `rated_volts`.
+  - `series` (every E series that contains the value) and `notes`.
+- `markings`: other ways to mark the best value (for a marking, without the
+  one typed).
+- Markings only: `bands`, the best value's colour bands, or `null`.
+- A marking that can't be read: `ok: false`, `error`, empty `readings`,
+  exit code 2.
+
+Numbers are exact decimals in base units: 4.7 kΩ is `4700`, 100 nF is
+`0.0000001`. They are never rounded through floating point, so `1.5` really
+is 1.5. JSON parsers that read numbers as doubles see the nearest double, as
+usual.
 
 ## 5. Global keys and behaviour
 

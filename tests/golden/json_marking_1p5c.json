@@ -1,0 +1,44 @@
+{
+  "schema": "ncolorcode/1",
+  "input": {
+    "kind": "marking",
+    "text": "1p5C",
+    "part": null
+  },
+  "ok": true,
+  "best": 0,
+  "readings": [
+    {
+      "valid": true,
+      "part": "capacitor",
+      "scheme": "letter code (IEC 60062)",
+      "explanation": "p marks the decimal point",
+      "value": 0.0000000000015,
+      "unit": "farad",
+      "text": "1.5 pF",
+      "zero_ohm": false,
+      "tolerance": {
+        "letter": "C",
+        "minus_percent": null,
+        "plus_percent": null,
+        "absolute": 0.00000000000025,
+        "implied": false
+      },
+      "min": 0.00000000000125,
+      "max": 0.00000000000175,
+      "rated_volts": null,
+      "series": [
+        "E6",
+        "E12",
+        "E24",
+        "E96",
+        "E192"
+      ],
+      "notes": []
+    }
+  ],
+  "markings": [
+    "159"
+  ],
+  "bands": null
+}

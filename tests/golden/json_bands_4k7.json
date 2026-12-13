@@ -1,0 +1,102 @@
+{
+  "schema": "ncolorcode/1",
+  "input": {
+    "kind": "bands",
+    "bands": [
+      "yellow",
+      "violet",
+      "red",
+      "gold"
+    ],
+    "part": null
+  },
+  "ok": true,
+  "best": 0,
+  "readings": [
+    {
+      "valid": true,
+      "part": "resistor",
+      "scheme": "IEC 60062",
+      "reversed": false,
+      "value": 4700,
+      "unit": "ohm",
+      "text": "4.7 kΩ",
+      "zero_ohm": false,
+      "tolerance": {
+        "letter": "J",
+        "minus_percent": 5,
+        "plus_percent": 5,
+        "absolute": null,
+        "implied": false
+      },
+      "min": 4465,
+      "max": 4935,
+      "tempco_ppm": null,
+      "series": [
+        "E6",
+        "E12",
+        "E24",
+        "E192"
+      ],
+      "expected_series": "E24",
+      "in_expected_series": true,
+      "notes": []
+    },
+    {
+      "valid": false,
+      "part": "resistor",
+      "scheme": "IEC 60062",
+      "reversed": true,
+      "error": {
+        "band": 4,
+        "message": "gold can't be a digit band"
+      }
+    },
+    {
+      "valid": true,
+      "part": "inductor",
+      "scheme": "EIA inductor code",
+      "reversed": false,
+      "value": 0.0047,
+      "unit": "henry",
+      "text": "4.7 mH",
+      "zero_ohm": false,
+      "tolerance": {
+        "letter": "J",
+        "minus_percent": 5,
+        "plus_percent": 5,
+        "absolute": null,
+        "implied": false
+      },
+      "min": 0.004465,
+      "max": 0.004935,
+      "tempco_ppm": null,
+      "series": [
+        "E6",
+        "E12",
+        "E24",
+        "E192"
+      ],
+      "expected_series": "E24",
+      "in_expected_series": true,
+      "notes": [
+        "EIA inductor code (value in µH); some makers use their own variants, so check the datasheet"
+      ]
+    },
+    {
+      "valid": false,
+      "part": "inductor",
+      "scheme": "EIA inductor code",
+      "reversed": true,
+      "error": {
+        "band": 4,
+        "message": "gold can't be a digit band"
+      }
+    }
+  ],
+  "markings": [
+    "4K7",
+    "472",
+    "4701"
+  ]
+}

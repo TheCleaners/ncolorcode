@@ -1,0 +1,14 @@
+{
+  "schema": "ncolorcode/1",
+  "input": {
+    "kind": "marking",
+    "text": "hello",
+    "part": null
+  },
+  "ok": false,
+  "best": null,
+  "error": "'hello' isn't a marking or value I can read",
+  "readings": [],
+  "markings": [],
+  "bands": null
+}

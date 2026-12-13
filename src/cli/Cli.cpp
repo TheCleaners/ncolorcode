@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "cli/Cli.h"
 
+#include "cli/Json.h"
+
 #include <algorithm>
 #include <expected>
 #include <format>
@@ -59,6 +61,7 @@ struct Options {
     bool                          help = false;
     bool                          version = false;
     bool                          interactive = false;
+    bool                          json = false;
     std::vector<std::string_view> positional;
 };
 
@@ -104,6 +107,8 @@ std::expected<Options, std::string> parseArgs(std::span<const std::string_view> 
             o.version = true;
         } else if (a == "-i" || a == "--interactive") {
             o.interactive = true;
+        } else if (a == "--json") {
+            o.json = true;
         } else if (a == "--color" || a.starts_with("--color=")) {
             const auto v = valueOf("--color");
             if (!v)
@@ -172,6 +177,7 @@ std::string usage(std::string_view prog, bool ascii)
          "  -t, --type r|l|c   part type: resistor, inductor, capacitor (default: auto)\n"
          "  -b, --bands 4|5    bands to show for a value (default: 4 when it fits)\n"
          "  -i, --interactive  open the interactive app with the arguments filled in\n"
+         "      --json         print the reading as JSON (schema ncolorcode/1)\n"
          "      --color=WHEN   auto (default), always or never; NO_COLOR is honoured\n"
          "  -h, --help         show this help\n"
          "  -V, --version      show the version\n\n"
@@ -255,10 +261,18 @@ std::string describeCandidate(const BandCandidate &c, BandScheme mainScheme, con
     return std::format("{}: {}, less likely", label, valueAndTolerance(r, fo));
 }
 
-Output decodeAndPrint(std::span<const Colour> bands, const Options &opt, const Environment &env)
+// Which part's reading to show (docs/ux.md §3, "Auto part type for bands").
+struct BandChoice {
+    Part part = Part::Resistor;
+    std::expected<BandDecode, std::string> decoded;
+    bool fellBackToInductor = false;
+    bool resistorValid = false;
+};
+
+BandChoice chooseBands(std::span<const Colour> bands, std::optional<Part> forced)
 {
-    Part part = opt.part.value_or(Part::Resistor);
-    auto decoded = decodeBands(bands, part);
+    BandChoice c{.part = forced.value_or(Part::Resistor), .decoded = decodeBands(bands, forced.value_or(Part::Resistor)),
+                 .fellBackToInductor = false, .resistorValid = false};
     // Auto: a sequence that's only valid as an inductor (a MIL-PRF-15305
     // silver identifier, say) is shown as one instead of failing.
     // Likewise when the resistor reading starts with a black digit and the
@@ -268,15 +282,24 @@ Output decodeAndPrint(std::span<const Colour> bands, const Options &opt, const E
             return n.starts_with("starts with a black");
         });
     };
-    bool fellBackToInductor = false;
-    const BandReading *asR = decoded ? decoded->best() : nullptr;
-    if (!opt.part && (asR == nullptr || leadingBlack(asR))) {
+    const BandReading *asR = c.decoded ? c.decoded->best() : nullptr;
+    c.resistorValid = asR != nullptr;
+    if (!forced && (asR == nullptr || leadingBlack(asR))) {
         if (auto asL = decodeBands(bands, Part::Inductor); asL && asL->best() && !leadingBlack(asL->best())) {
-            decoded = std::move(asL);
-            part = Part::Inductor;
-            fellBackToInductor = true;
+            c.decoded = std::move(asL);
+            c.part = Part::Inductor;
+            c.fellBackToInductor = true;
         }
     }
+    return c;
+}
+
+Output decodeAndPrint(std::span<const Colour> bands, const Options &opt, const Environment &env)
+{
+    const BandChoice choice = chooseBands(bands, opt.part);
+    const Part part = choice.part;
+    const auto &decoded = choice.decoded;
+    const bool fellBackToInductor = choice.fellBackToInductor;
     if (!decoded)
         return fail(std::format("{}: {}\n", env.prog, decoded.error()), 1);
 
@@ -312,7 +335,7 @@ Output decodeAndPrint(std::span<const Colour> bands, const Options &opt, const E
     // Secondary lines: direction, notes, other readings, inductor hint.
     std::vector<std::string> extra;
     if (fellBackToInductor)
-        extra.emplace_back(asR == nullptr ? "not a valid resistor code, so read as an inductor"
+        extra.emplace_back(!choice.resistorValid ? "not a valid resistor code, so read as an inductor"
                                           : "read as an inductor: as a resistor it would start with a black (0) digit");
     if (d.candidates.front().reversed)
         extra.emplace_back("read from the other end: the bands were entered back to front");
@@ -391,6 +414,284 @@ std::string markingSeries(const MarkingReading &r, const Glyphs &g, const Format
     if (const auto near = nearestInSeries(r.value, ESeries::E24))
         return std::format("not a standard value, nearest E24 {}", formatValue(*near, unitFor(r.part), fo));
     return {};
+}
+
+// --- --json (schema ncolorcode/1, docs/ux.md §4) -------------------------------
+//
+// One document on stdout whatever happened to the input; exit codes are the
+// same as for text output. Numbers are exact decimals in base units (Ω, H,
+// F, V); "text" fields carry the human form.
+
+std::string_view unitName(Unit u)
+{
+    switch (u) {
+    case Unit::Ohm:   return "ohm";
+    case Unit::Henry: return "henry";
+    case Unit::Farad: return "farad";
+    case Unit::Volt:  return "volt";
+    }
+    return {};
+}
+
+Value percentOf(int centiPct) { return makeValue(centiPct, -2); }
+
+// a ± b, exactly (aligned exponents; these magnitudes can't overflow).
+Value addValues(Value a, Value b, int sign)
+{
+    const int e = std::min(a.exp10, b.exp10);
+    const auto scaled = [e](Value v) {
+        std::int64_t m = v.mantissa;
+        for (int i = v.exp10; i > e; --i)
+            m *= 10;
+        return m;
+    };
+    return makeValue(scaled(a) + (sign * scaled(b)), e);
+}
+
+void jsonOptional(JsonWriter &j, std::string_view key, const std::optional<Value> &v)
+{
+    j.key(key);
+    if (v)
+        j.number(*v);
+    else
+        j.null();
+}
+
+void jsonStrings(JsonWriter &j, std::string_view key, std::span<const std::string> v)
+{
+    j.key(key).beginArray();
+    for (const std::string &s : v)
+        j.string(s);
+    j.endArray();
+}
+
+void jsonColours(JsonWriter &j, std::string_view key, std::span<const Colour> v)
+{
+    j.key(key).beginArray();
+    for (const Colour c : v)
+        j.string(info(c).name);
+    j.endArray();
+}
+
+void jsonSeries(JsonWriter &j, Value v)
+{
+    j.key("series").beginArray();
+    for (const ESeries e : kAllSeries) {
+        if (inSeries(v, e))
+            j.string(seriesName(e));
+    }
+    j.endArray();
+}
+
+// "tolerance": {letter, minus_percent, plus_percent, absolute, implied},
+// then "min"/"max", or nulls when there is no tolerance.
+void jsonTolerance(JsonWriter &j, Value v, const std::optional<Tolerance> &t, bool implied)
+{
+    if (!t) {
+        j.key("tolerance").null();
+        j.key("min").null();
+        j.key("max").null();
+        return;
+    }
+    j.key("tolerance").beginObject();
+    j.key("letter");
+    if (t->letter != '\0')
+        j.string(std::string(1, t->letter));
+    else
+        j.null();
+    if (t->absolute) {
+        j.key("minus_percent").null();
+        j.key("plus_percent").null();
+    } else {
+        j.key("minus_percent").number(percentOf(t->minusCentiPct));
+        j.key("plus_percent").number(percentOf(t->plusCentiPct));
+    }
+    jsonOptional(j, "absolute", t->absolute);
+    j.field("implied", implied);
+    j.endObject();
+    if (t->absolute) {
+        j.key("min").number(addValues(v, *t->absolute, -1));
+        j.key("max").number(addValues(v, *t->absolute, +1));
+    } else {
+        j.key("min").number(toleranceRange(v, t->minusCentiPct).first);
+        j.key("max").number(toleranceRange(v, t->plusCentiPct).second);
+    }
+}
+
+void jsonValue(JsonWriter &j, Value v, Unit u)
+{
+    j.key("value").number(v);
+    j.field("unit", unitName(u));
+    j.field("text", formatValue(v, u));
+}
+
+void jsonBandCandidate(JsonWriter &j, const BandCandidate &c, Part part)
+{
+    j.beginObject();
+    j.field("valid", c.reading.has_value());
+    j.field("part", partName(part));
+    j.field("scheme", schemeName(c.scheme));
+    j.field("reversed", c.reversed);
+    if (!c.reading) {
+        j.key("error").beginObject();
+        j.key("band").integer(c.reading.error().band + 1);
+        j.field("message", c.reading.error().message);
+        j.endObject();
+        j.endObject();
+        return;
+    }
+    const BandReading &r = *c.reading;
+    jsonValue(j, r.value, unitFor(r.part));
+    j.field("zero_ohm", r.zeroOhm);
+    std::optional<Tolerance> t;
+    if (!r.zeroOhm)
+        t = Tolerance{.letter = r.toleranceLetter, .minusCentiPct = r.toleranceCentiPct,
+                      .plusCentiPct = r.toleranceCentiPct, .absolute = std::nullopt};
+    jsonTolerance(j, r.value, t, r.toleranceImplied);
+    j.key("tempco_ppm");
+    if (r.tempcoPpm)
+        j.integer(*r.tempcoPpm);
+    else
+        j.null();
+    jsonSeries(j, r.value);
+    if (r.zeroOhm) {
+        j.key("expected_series").null();
+    } else {
+        j.field("expected_series", seriesName(seriesForTolerance(r.toleranceCentiPct)));
+    }
+    j.field("in_expected_series", r.inExpectedSeries);
+    jsonStrings(j, "notes", r.notes);
+    j.endObject();
+}
+
+void jsonInputPart(JsonWriter &j, const Options &opt)
+{
+    j.key("part");
+    if (opt.part)
+        j.string(partName(*opt.part));
+    else
+        j.null();
+}
+
+Output jsonOutput(const JsonWriter &j, int exitCode)
+{
+    Output o;
+    o.out = j.str();
+    o.exitCode = exitCode;
+    return o;
+}
+
+Output bandsJson(std::span<const Colour> bands, const Options &opt)
+{
+    const BandChoice choice = chooseBands(bands, opt.part);
+    // Every reading considered: the chosen part's first (best first, invalid
+    // last), then in auto mode the other part's.
+    std::vector<std::pair<Part, std::expected<BandDecode, std::string>>> decodes;
+    decodes.emplace_back(choice.part, choice.decoded);
+    if (!opt.part) {
+        const Part other = choice.part == Part::Resistor ? Part::Inductor : Part::Resistor;
+        decodes.emplace_back(other, decodeBands(bands, other));
+    }
+    const BandReading *best = choice.decoded ? choice.decoded->best() : nullptr;
+
+    JsonWriter j;
+    j.beginObject();
+    j.field("schema", "ncolorcode/1");
+    j.key("input").beginObject();
+    j.field("kind", "bands");
+    jsonColours(j, "bands", bands);
+    jsonInputPart(j, opt);
+    j.endObject();
+    j.field("ok", best != nullptr);
+    j.key("best");
+    if (best != nullptr)
+        j.integer(0);
+    else
+        j.null();
+    j.key("readings").beginArray();
+    for (const auto &[part, decoded] : decodes) {
+        if (decoded) {
+            for (const BandCandidate &c : decoded->candidates)
+                jsonBandCandidate(j, c, part);
+            continue;
+        }
+        j.beginObject();
+        j.field("valid", false);
+        j.field("part", partName(part));
+        j.key("scheme").null();
+        j.field("reversed", false);
+        j.key("error").beginObject();
+        j.key("band").null();
+        j.field("message", decoded.error());
+        j.endObject();
+        j.endObject();
+    }
+    j.endArray();
+    if (best != nullptr && !best->zeroOhm) {
+        const auto marks = markingsFor(best->value, best->part);
+        jsonStrings(j, "markings", marks);
+    } else {
+        j.key("markings").beginArray().endArray();
+    }
+    j.endObject();
+    return jsonOutput(j, best != nullptr ? 0 : 1);
+}
+
+Output markingJson(std::string_view text, const Options &opt)
+{
+    const auto decoded = decodeMarking(text, opt.part);
+    JsonWriter j;
+    j.beginObject();
+    j.field("schema", "ncolorcode/1");
+    j.key("input").beginObject();
+    j.field("kind", "marking");
+    j.field("text", text);
+    jsonInputPart(j, opt);
+    j.endObject();
+    j.field("ok", decoded.has_value());
+    if (!decoded) {
+        j.key("best").null();
+        j.field("error", decoded.error());
+        j.key("readings").beginArray().endArray();
+        j.key("markings").beginArray().endArray();
+        j.key("bands").null();
+        j.endObject();
+        return jsonOutput(j, 2); // as for text output: probably not a marking at all
+    }
+    j.key("best").integer(0);
+    j.key("readings").beginArray();
+    for (const MarkingReading &r : *decoded) {
+        j.beginObject();
+        j.field("valid", true);
+        j.field("part", partName(r.part));
+        j.field("scheme", r.scheme);
+        j.field("explanation", r.explanation);
+        jsonValue(j, r.value, unitFor(r.part));
+        j.field("zero_ohm", r.zeroOhm);
+        jsonTolerance(j, r.value, r.tolerance, false);
+        jsonOptional(j, "rated_volts", r.ratedVolts);
+        jsonSeries(j, r.value);
+        jsonStrings(j, "notes", r.notes);
+        j.endObject();
+    }
+    j.endArray();
+    const MarkingReading &r = decoded->front();
+    std::vector<std::string> same;
+    if (!r.zeroOhm) {
+        for (std::string &m : markingsFor(r.value, r.part)) {
+            if (!isSameMarking(text, m))
+                same.push_back(std::move(m));
+        }
+    }
+    jsonStrings(j, "markings", same);
+    const auto bands = r.zeroOhm ? std::optional(std::vector{Colour::Black})
+                                 : bandsFor(r.value, r.part, opt.bandCount, toleranceBand(r));
+    if (bands)
+        jsonColours(j, "bands", *bands);
+    else
+        j.key("bands").null();
+    j.endObject();
+    return jsonOutput(j, 0);
 }
 
 Output markingAndPrint(std::string_view text, const Options &opt, const Environment &env)
@@ -491,6 +792,10 @@ Output run(std::span<const std::string_view> args, const Environment &env)
         return ok(usage(env.prog, env.ascii));
     if (opts->version)
         return ok(std::format("ncolorcode {}\n", version()));
+    if (opts->json && opts->interactive)
+        return fail(std::format("{}: --json and --interactive don't go together\n", env.prog), 2);
+    if (opts->json && opts->positional.empty())
+        return fail(std::format("{}: --json needs a colour code or marking to decode (try --help)\n", env.prog), 2);
     if (opts->positional.empty() && (opts->interactive || env.interactive)) {
         Output o;
         o.tui = ui::Launch{.bands = {}, .marking = {}, .part = opts->part};
@@ -525,7 +830,7 @@ Output run(std::span<const std::string_view> args, const Environment &env)
         return o;
     }
     if (!notColour && !ambiguous)
-        return decodeAndPrint(bands, *opts, env);
+        return opts->json ? bandsJson(bands, *opts) : decodeAndPrint(bands, *opts, env);
     if (ambiguous && !notColour)
         return fail(std::format("{}: '{}' is ambiguous: {}?\n", env.prog, *ambiguous,
                                    ambiguousColourHint(*ambiguous).value_or("")), 2);
@@ -534,7 +839,7 @@ Output run(std::span<const std::string_view> args, const Environment &env)
         if (!decodeMarking(text, opts->part))
             return fail(std::format("{}: '{}' isn't a colour (try --help)\n", env.prog, *notColour), 2);
     }
-    return markingAndPrint(text, *opts, env);
+    return opts->json ? markingJson(text, *opts) : markingAndPrint(text, *opts, env);
 }
 
 } // namespace ncc::cli

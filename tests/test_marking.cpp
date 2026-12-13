@@ -222,3 +222,26 @@ TEST_CASE("value -> bands -> value round trip", "[marking]")
     REQUIRE(d->best());
     CHECK(d->best()->value == v);
 }
+
+TEST_CASE("capital P and N mark the decimal point too", "[marking]")
+{
+    // "4N7" and "3P3" are how many film and ceramic capacitors are printed.
+    const auto n = decode("4N7");
+    CHECK(n[0].part == Part::Capacitor);
+    CHECK(fmt(n[0]) == "4.7 nF");
+    const auto p = decode("3P3");
+    CHECK(fmt(p[0]) == "3.3 pF");
+    const auto k = decode("2N2K");
+    CHECK(fmt(k[0]) == "2.2 nF");
+    CHECK(tol(k[0]) == "±10%");
+    // Capital M stays mega: only m is milli.
+    CHECK(decode("2M2")[0].part == Part::Resistor);
+}
+
+TEST_CASE("all-black value bands are not a value", "[bands]")
+{
+    // A zero-ohm link is one black band; with a tolerance band it's an error.
+    const auto d = decodeBands(std::vector{Black, Black, Black, Brown}, Part::Resistor);
+    REQUIRE(d);
+    CHECK(d->best() == nullptr);
+}

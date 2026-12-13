@@ -205,8 +205,10 @@ std::optional<RkmLetter> rkmLetter(char c) noexcept
     case 'G':           return RkmLetter{Part::Resistor, 9};
     case 'T':           return RkmLetter{Part::Resistor, 12};
     case 'L':           return RkmLetter{Part::Resistor, -3};
-    case 'p':           return RkmLetter{Part::Capacitor, -12};
-    case 'n':           return RkmLetter{Part::Capacitor, -9};
+    // Capacitors are often printed in capitals ("4N7", "3P3"); unlike M/m
+    // these capitals have no other meaning in the decimal-point position.
+    case 'p': case 'P': return RkmLetter{Part::Capacitor, -12};
+    case 'n': case 'N': return RkmLetter{Part::Capacitor, -9};
     case 'u': case 'U': return RkmLetter{Part::Capacitor, -6};
     case 'm':           return RkmLetter{Part::Capacitor, -3};
     case 'F':           return RkmLetter{Part::Capacitor, 0};

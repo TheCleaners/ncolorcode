@@ -50,6 +50,14 @@ In a colour terminal the bands are drawn in their real colours (true colour,
 - Colour-code reference tables: ribbon cable, Ethernet T568A/B, mains wiring by
   region, thermocouples, blade fuses, fibre.
 - Calculators: series/parallel combinations for a target value, voltage dividers.
+- Reading the bands from a photo, as an optional extra that is off unless the
+  pieces are installed. The idea: a local vision model (served by
+  llama-server, ollama or a small helper on `PATH`, never linked into `nco`)
+  only *reads the colours*, constrained to a JSON schema. `nco` does the
+  decoding and pre-fills the Bands screen to be confirmed, so a misread
+  colour is easy to see and fix. First step: an evaluation set of 100–200
+  labelled photos and a classical computer-vision baseline, to find out
+  whether a model is worth it at all.
 
 ## Building
 

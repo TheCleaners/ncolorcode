@@ -98,6 +98,7 @@ std::expected<BandReading, BandError> readAs(const ReadContext &ctx)
     int exp = 0;
     std::optional<int> tol;
     std::optional<Colour> firstDigit;
+    int firstDigitAt = 0; // index in seq, for the all-black error
     std::vector<std::pair<int, Colour>> milValue; // (index in seq, colour)
 
     for (int i = 0; i < n; ++i) {
@@ -110,8 +111,10 @@ std::expected<BandReading, BandError> readAs(const ReadContext &ctx)
         const ColourInfo &ci = info(c);
         switch (role) {
         case Digit:
-            if (!firstDigit)
+            if (!firstDigit) {
                 firstDigit = c;
+                firstDigitAt = i;
+            }
             mantissa = mantissa * 10 + ci.digit.value_or(0);
             break;
         case Multiplier:
@@ -167,6 +170,7 @@ std::expected<BandReading, BandError> readAs(const ReadContext &ctx)
             exp = *m;
             firstDigit = colourAt(0);
         }
+        firstDigitAt = milValue[colourAt(0) == Colour::Gold ? 1 : 0].first;
         r.notes.emplace_back("MIL-PRF-15305 code (wide silver identifier band)");
     } else if (ctx.scheme == BandScheme::EiaInductor) {
         r.notes.emplace_back("EIA inductor code (value in µH); some makers use their "
@@ -180,6 +184,11 @@ std::expected<BandReading, BandError> readAs(const ReadContext &ctx)
     if (r.toleranceImplied)
         r.notes.emplace_back("no tolerance band: ±20%");
     r.toleranceCentiPct = tol.value_or(kNoBandTolerance);
+
+    // All-black value bands give 0, which no part with a tolerance band is
+    // marked as: a zero-ohm link is a single black band.
+    if (mantissa == 0)
+        return fail(firstDigitAt, "the value bands are all black (0), which isn't a value");
 
     // A leading black digit is legal arithmetic but never printed on a real
     // part; keep the reading, flag it, and let scoring push it down.

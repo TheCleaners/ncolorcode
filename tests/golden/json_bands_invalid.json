@@ -1,0 +1,38 @@
+{
+  "schema": "ncolorcode/1",
+  "input": {
+    "kind": "bands",
+    "bands": [
+      "black",
+      "black",
+      "black",
+      "brown"
+    ],
+    "part": "resistor"
+  },
+  "ok": false,
+  "best": null,
+  "readings": [
+    {
+      "valid": false,
+      "part": "resistor",
+      "scheme": "IEC 60062",
+      "reversed": false,
+      "error": {
+        "band": 1,
+        "message": "the value bands are all black (0), which isn't a value"
+      }
+    },
+    {
+      "valid": false,
+      "part": "resistor",
+      "scheme": "IEC 60062",
+      "reversed": true,
+      "error": {
+        "band": 1,
+        "message": "black isn't a tolerance colour"
+      }
+    }
+  ],
+  "markings": []
+}
