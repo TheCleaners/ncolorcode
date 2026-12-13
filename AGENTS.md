@@ -9,13 +9,16 @@ a layering rule or a convention, update this file in the same commit.
 markings: resistor and inductor colour bands, capacitor codes and SMD codes.
 It has an interactive TUI and a one-shot CLI. See the README for the scope.
 
-**The UX is designed before the code is written.** Don't add decoder or UI
-features ahead of the agreed design.
+**The UX is designed before the code is written.** [`docs/ux.md`](docs/ux.md)
+is the spec. Don't add decoder or UI features ahead of it, and update it in
+the same commit when the behaviour changes.
 
 ## Ground rules
 
-- **C++23, no Qt, no heavy dependencies.** Only the standard library and the
-  terminal. Catch2 v3 is for tests only.
+- **C++23, no Qt, no ncurses, no heavy dependencies.** Only the standard
+  library and the terminal: the app has its own small ANSI renderer
+  (cell grid → diff → escape sequences) so it can use true colour. Catch2 v3
+  is for tests only.
 - **Layering:** `src/core/` holds the pure logic (colour tables, decoders,
   E-series, value formatting). It does no terminal I/O and must be
   unit-testable with plain values. The UI depends on core, never the reverse.
