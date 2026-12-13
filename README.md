@@ -11,8 +11,19 @@ for basic terminals) and to be quick to use from the keyboard.
 
 Installs as `ncolorcode`, with the short alias `nco`.
 
-> **Status: early development.** The project skeleton is in place. The UX is
-> being designed before any decoder or UI code is written.
+> **Status: early development.** Colour-band decoding works from the command
+> line (resistors and inductors). Printed markings, value lookup and the
+> interactive TUI are next; see [`docs/ux.md`](docs/ux.md) for the design.
+
+```console
+$ nco yellow violet red gold
+  ━━  YE   VT   RD     GD  ━━  4.7 kΩ ±5%  (4.465 kΩ … 4.935 kΩ)  E24 ✓
+                               reversed: not valid (gold can't be a digit band)
+                               as an inductor: 4.7 mH
+```
+
+In a colour terminal the bands are drawn in their real colours (true colour,
+256 or 16 colours, or attributes only with `NO_COLOR`).
 
 ## Planned scope
 

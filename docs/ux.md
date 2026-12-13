@@ -177,20 +177,34 @@ nco VALUE                   value → bands/codes nco 4.7k · nco 10uH · nco 10
 | `--color=auto\|always\|never` | `auto` respects the `NO_COLOR` environment variable and non-tty output |
 | `-h`, `-V` | Help, version |
 
-**Example output:**
+**Example output** (implemented for bands). On a colour terminal each band
+is painted in its colour *and* labelled with its IEC code. The body is beige
+or blue, with a wider gap before the tolerance band, as on real parts:
 
 ```
 $ nco ye vt rd gd
-  ▌▌▌ ▌  4.7 kΩ ±5%   4.465 kΩ … 4.935 kΩ   E24
-         reversed: not valid (gold can't be a digit band)
+  ━━  YE   VT   RD     GD  ━━  4.7 kΩ ±5%  (4.465 kΩ … 4.935 kΩ)  E24 ✓
+                               reversed: not valid (gold can't be a digit band)
+                               as an inductor: 4.7 mH
 
-$ nco 01C
+$ nco bn rd bk bk bn | cat          # piped: no escapes, colour names
+10 kΩ ±1%  (9.9 kΩ … 10.1 kΩ)  E96 ✓  [brown red black black brown]
+  read from the other end: the bands were entered back to front
+  as entered: 120 Ω ±1%, less likely (not in E96)
+  as an inductor: 10 mH
+
+$ nco 01C                           # planned
   10 kΩ ±1%   EIA-96 code: 01 = 100, C = ×100
-  ▌▌▌▌ ▌  brown black black red brown   (5-band)
 ```
 
-The swatches (`▌`) are painted only when stdout is a colour terminal. Piped
-output has no escape codes and always uses colour names.
+- The **series check** is against the series the tolerance implies: `E24 ✓`,
+  or `not in E24, nearest 4.7 kΩ`.
+- When the best reading is the reverse of what was typed, the first secondary
+  line says so; every other reading is listed with why it lost.
+- The `as an inductor:` hint appears unless `-t` was given.
+- With a non-UTF-8 locale the output is ASCII (`kohm`, `+/-`, `...`, `ok`).
+- If no reading is valid, the reasons go to stderr with the band numbers, and
+  the exit code is 1.
 
 **Exit codes:** `0` decoded; `1` well-formed but not valid (e.g. gold as a
 first band); `2` usage error. When an input has alternatives, the exit code is

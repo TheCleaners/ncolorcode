@@ -123,15 +123,16 @@ std::string formatValue(Value v, Unit u, FormatOptions opt)
     return num + " " + std::string(opt.ascii ? prefix->ascii : prefix->utf8) + unit;
 }
 
-std::string formatTolerance(int centiPct)
+std::string formatTolerance(int centiPct, FormatOptions opt)
 {
+    const std::string_view pm = opt.ascii ? "+/-" : "±";
     const int whole = centiPct / 100;
     const int frac = centiPct % 100;
     if (frac == 0)
-        return std::format("±{}%", whole);
+        return std::format("{}{}%", pm, whole);
     if (frac % 10 == 0)
-        return std::format("±{}.{}%", whole, frac / 10);
-    return std::format("±{}.{:02}%", whole, frac);
+        return std::format("{}{}.{}%", pm, whole, frac / 10);
+    return std::format("{}{}.{:02}%", pm, whole, frac);
 }
 
 } // namespace ncc

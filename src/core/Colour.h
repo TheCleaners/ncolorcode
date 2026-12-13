@@ -40,6 +40,10 @@ struct ColourInfo {
 // code (case-insensitive). Returns nullopt for anything else.
 [[nodiscard]] std::optional<Colour> parseColour(std::string_view text) noexcept;
 
+// For abbreviations that charts disagree on ("gr", "bl"), a hint naming the
+// candidates, e.g. "green (GN) or grey (GY)". nullopt otherwise.
+[[nodiscard]] std::optional<std::string_view> ambiguousColourHint(std::string_view text) noexcept;
+
 // The colour whose significant figure is `digit` (0..9).
 [[nodiscard]] std::optional<Colour> colourForDigit(int digit) noexcept;
 

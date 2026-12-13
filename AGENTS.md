@@ -42,7 +42,15 @@ a `debian:testing` container. Warnings are errors in every preset except
 ## Layout
 
 ```
-src/core/    pure logic (no I/O)
-src/cli/     entry point, argument handling
-tests/       Catch2 unit tests (one file per core module)
+src/core/    pure logic: colour table, exact values, E-series, decoders  (lib ncolorcode_core)
+src/term/    colour-level detection, SGR generation; pure, no I/O     (lib ncolorcode_app)
+src/ui/      palette (band/body RGB); later the TUI state, view, renderer
+src/cli/     Cli.cpp: args → {stdout, stderr, exit code}, pure        (lib ncolorcode_app)
+             main.cpp: the only place that touches the process (env, tty, locale, stdio)
+tests/       Catch2 tests, one file per module; CLI tested through cli::run
 ```
+
+Keep I/O at the edges: anything that can be a pure function (decoding,
+formatting, styling, the CLI itself) is one, and is tested directly. Catch2
+test names must not start with `-` (CTest passes the name to the binary as an
+argument).

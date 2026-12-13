@@ -1,49 +1,56 @@
 // SPDX-License-Identifier: MIT
 //
-// ncolorcode (alias: nco) entry point. Placeholder until the UX is designed:
-// only --help and --version are wired up.
+// ncolorcode (alias: nco) entry point: gathers what the CLI needs from the
+// process environment (locale, tty, colour level) and runs it.
 
+#include <clocale>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
-#include <print>
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
-#include "core/Version.h"
+#include <langinfo.h>
+#include <unistd.h>
+
+#include "cli/Cli.h"
+#include "term/Colour.h"
 
 namespace {
 
-void printUsage(std::string_view prog)
+bool utf8Locale()
 {
-    std::println("Usage: {} [--help] [--version]", prog);
-    std::print("\n");
-    std::println("Decode electronic component colour bands and markings.");
-    std::println("(Early development: no decoders yet.)");
+    std::setlocale(LC_CTYPE, ""); // NOLINT(concurrency-mt-unsafe): single-threaded startup
+    const char *cs = nl_langinfo(CODESET); // NOLINT(concurrency-mt-unsafe)
+    return cs != nullptr && std::string_view(cs) == "UTF-8";
 }
 
-int run(std::span<char *> args)
+void write(std::FILE *f, const std::string &s)
 {
-    const std::string prog = args.empty()
+    std::fwrite(s.data(), 1, s.size(), f);
+}
+
+int run(std::span<char *> argv)
+{
+    const std::string prog = argv.empty()
         ? std::string("ncolorcode")
-        : std::filesystem::path(args[0]).filename().string();
+        : std::filesystem::path(argv[0]).filename().string();
+    const std::vector<std::string_view> args(argv.begin() + (argv.empty() ? 0 : 1), argv.end());
 
-    for (const std::string_view arg : args.subspan(1)) {
-        if (arg == "-h" || arg == "--help") {
-            printUsage(prog);
-            return 0;
-        }
-        if (arg == "-V" || arg == "--version") {
-            std::println("ncolorcode {}", ncc::version());
-            return 0;
-        }
-        std::println(stderr, "{}: unknown argument '{}' (try --help)", prog, arg);
-        return 2;
-    }
+    const ncc::term::EnvLookup env = ncc::term::processEnv();
+    const bool tty = ::isatty(STDOUT_FILENO) == 1;
+    const ncc::cli::Environment cliEnv{
+        .prog = prog,
+        .ascii = !utf8Locale(),
+        .levelFor = [&](ncc::term::ColorMode mode) { return ncc::term::detectLevel(mode, tty, env); },
+    };
 
-    printUsage(prog);
-    return 0;
+    const ncc::cli::Output o = ncc::cli::run(args, cliEnv);
+    write(stdout, o.out);
+    write(stderr, o.err);
+    return o.exitCode;
 }
 
 } // namespace

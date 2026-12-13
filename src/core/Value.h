@@ -49,7 +49,7 @@ struct FormatOptions {
 // [1, 1000), as many decimals as the value has and no trailing zeros.
 [[nodiscard]] std::string formatValue(Value v, Unit u, FormatOptions opt = {});
 
-// Tolerance in hundredths of a percent, as "±5%" / "±0.05%".
-[[nodiscard]] std::string formatTolerance(int centiPct);
+// Tolerance in hundredths of a percent, as "±5%" / "±0.05%" ("+/-5%" in ASCII).
+[[nodiscard]] std::string formatTolerance(int centiPct, FormatOptions opt = {});
 
 } // namespace ncc

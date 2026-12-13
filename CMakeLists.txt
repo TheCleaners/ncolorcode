@@ -55,9 +55,17 @@ target_compile_definitions(ncolorcode_core PRIVATE
     NCOLORCODE_VERSION="${PROJECT_VERSION}")
 target_link_libraries(ncolorcode_core PRIVATE ncolorcode_warnings)
 
-# --- the program ---------------------------------------------------------------
+# --- app: terminal styling, palette and the CLI (pure: strings in, strings out)
+add_library(ncolorcode_app STATIC
+    src/cli/Cli.cpp
+    src/term/Colour.cpp)
+target_link_libraries(ncolorcode_app
+    PUBLIC ncolorcode_core
+    PRIVATE ncolorcode_warnings)
+
+# --- the program: process environment + I/O only ---------------------------------
 add_executable(ncolorcode src/cli/main.cpp)
-target_link_libraries(ncolorcode PRIVATE ncolorcode_core ncolorcode_warnings)
+target_link_libraries(ncolorcode PRIVATE ncolorcode_app ncolorcode_warnings)
 install(TARGETS ncolorcode RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 if(NCOLORCODE_INSTALL_ALIAS)

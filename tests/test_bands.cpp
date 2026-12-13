@@ -5,7 +5,6 @@
 #include <vector>
 
 #include "core/Bands.h"
-#include "core/ESeries.h"
 
 using namespace ncc;
 using enum Colour;

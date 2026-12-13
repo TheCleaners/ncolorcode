@@ -85,6 +85,15 @@ std::optional<Colour> parseColour(std::string_view text) noexcept
     return std::nullopt;
 }
 
+std::optional<std::string_view> ambiguousColourHint(std::string_view text) noexcept
+{
+    if (equalsIgnoreCase(text, "gr"))
+        return "green (GN) or grey (GY)";
+    if (equalsIgnoreCase(text, "bl"))
+        return "black (BK) or blue (BU)";
+    return std::nullopt;
+}
+
 std::optional<Colour> colourForDigit(int digit) noexcept
 {
     if (digit < 0 || digit > 9)
