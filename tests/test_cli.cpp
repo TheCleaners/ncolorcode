@@ -226,3 +226,10 @@ TEST_CASE("same value list doesn't repeat the input", "[cli][marking]")
     const auto o = runWith({"4K7J"});
     CHECK(contains(o.out, "same value: 472, 4701\n"));
 }
+
+TEST_CASE("6-band codes show the temperature coefficient", "[cli]")
+{
+    const auto o = runWith({"brown", "black", "black", "gold", "brown", "red"});
+    CHECK(o.exitCode == 0);
+    CHECK(o.out.starts_with("10 Ω ±1% 50 ppm/K  (9.9 Ω … 10.1 Ω)"));
+}

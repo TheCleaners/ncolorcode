@@ -237,8 +237,11 @@ std::string seriesMark(const BandReading &r, const Glyphs &g, const FormatOption
 
 std::string valueAndTolerance(const BandReading &r, const FormatOptions &fo)
 {
-    return std::format("{} {}", formatValue(r.value, unitFor(r.part), fo),
-                       formatTolerance(r.toleranceCentiPct, fo));
+    std::string s = std::format("{} {}", formatValue(r.value, unitFor(r.part), fo),
+                                formatTolerance(r.toleranceCentiPct, fo));
+    if (r.tempcoPpm) // 6-band: "10 Ω ±1% 50 ppm/K"
+        s += std::format(" {} ppm/K", *r.tempcoPpm);
+    return s;
 }
 
 std::string candidateLabel(const BandCandidate &c, std::optional<BandScheme> mainScheme)

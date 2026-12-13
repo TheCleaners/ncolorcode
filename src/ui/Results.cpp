@@ -103,6 +103,10 @@ Result bandsResult(const BandsState &b, bool ascii)
     r.headline = std::format("{} {}", formatValue(best->value, unit, fo),
                              formatTolerance(best->toleranceCentiPct, fo));
     r.copy = std::format("{} {}", formatValue(best->value, unit), formatTolerance(best->toleranceCentiPct));
+    if (best->tempcoPpm) { // 6-band
+        r.headline += std::format(" {} ppm/K", *best->tempcoPpm);
+        r.copy += std::format(" {} ppm/K", *best->tempcoPpm);
+    }
     const auto [lo, hi] = toleranceRange(best->value, best->toleranceCentiPct);
     r.range = std::format("{} {} {}", formatValue(lo, unit, fo), w.ellipsis, formatValue(hi, unit, fo));
     const ESeries expected = seriesForTolerance(best->toleranceCentiPct);

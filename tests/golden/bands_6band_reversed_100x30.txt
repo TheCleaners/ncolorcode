@@ -13,7 +13,7 @@
   └──────────────┘└──────────────┘└──────────────┘└──────────────┘└──────────────┘└──────────────┘  |
                                                                                                     |
   ╭──────────────────────────────────────────────────────────────────────────────────────────────╮  |
-  │ 110 Ω ±2%   107.8 Ω … 112.2 Ω                                                          E48 ✓ │  |
+  │ 110 Ω ±2% 100 ppm/K   107.8 Ω … 112.2 Ω                                                E48 ✓ │  |
   │ reversed: 120 Ω ±1%, less likely                                                             │  |
   │ also marked: 110R · 111 · 1100 · 05A                                                         │  |
   │                                                                                              │  |
@@ -44,7 +44,7 @@ eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 ..eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeegggggggggggggggg..
 ....................................................................................................
 ..eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee..
-..e.ggggggggg..............................................................................AAAAA.e..
+..e.ggggggggggggggggggg....................................................................AAAAA.e..
 ..e.ffffffffffffffffffffffffffffffff.............................................................e..
 ..e..............................................................................................e..
 ..e..............................................................................................e..

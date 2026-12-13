@@ -15,7 +15,10 @@ Installs as `ncolorcode`, with the short alias `nco`.
 > **Status: early development.** The command line decodes colour bands
 > (resistors and inductors), printed markings and values, and `nco` on its own
 > opens the interactive TUI (keyboard and mouse).
-> See [`docs/ux.md`](docs/ux.md) for the design.
+> See the [user manual](docs/manual.md) for a guided tour, and
+> [`docs/ux.md`](docs/ux.md) for the design.
+
+![nco's Bands screen: yellow violet red gold reads 4.7 kΩ ±5%, with the bands drawn in colour](https://github.com/TheCleaners/ncolorcode/releases/download/screenshots/1-bands.png)
 
 ```console
 $ nco yellow violet red gold

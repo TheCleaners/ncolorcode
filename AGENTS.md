@@ -13,6 +13,12 @@ It has an interactive TUI and a one-shot CLI. See the README for the scope.
 is the spec. Don't add decoder or UI features ahead of it, and update it in
 the same commit when the behaviour changes.
 
+[`docs/manual.md`](docs/manual.md) is the user manual: its example outputs
+are real `nco` output, so rerun and update them in the same commit when the
+output changes. Screenshots are not committed: they are assets of the
+`screenshots` pre-release on GitHub (`gh release upload screenshots FILE
+--clobber`), linked from the README and the manual.
+
 ## Ground rules
 
 - **C++23, no Qt, no ncurses, no heavy dependencies.** Only the standard
