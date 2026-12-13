@@ -1,0 +1,7 @@
+# Tests: same gate as src/, minus checks that can't see Catch2's control flow.
+# - bugprone-unchecked-optional-access: REQUIRE(opt) aborts the test case on
+#   failure, but the analyser doesn't know that and flags the access after it.
+InheritParentConfig: true
+Checks: >
+  -bugprone-unchecked-optional-access
+...

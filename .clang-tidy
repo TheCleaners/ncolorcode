@@ -24,14 +24,17 @@ Checks: >
   -misc-include-cleaner,
   -misc-non-private-member-variables-in-classes,
   -misc-no-recursion,
+  -modernize-use-designated-initializers,
   -modernize-use-trailing-return-type,
   -portability-avoid-pragma-once
 
 # Disabled, on purpose:
 # - bugprone-easily-swappable-parameters: (row, col)-style int pairs are inherent to screen code.
-# - misc-include-cleaner: false positives on curses/termios macro headers; revisit later.
+# - misc-include-cleaner: noisy on POSIX/termios macro headers and Catch2; revisit later.
 # - misc-non-private-member-variables-in-classes: value types / DTOs are plain structs by design.
 # - misc-no-recursion: small recursive parsers are clearer than explicit stacks.
+# - modernize-use-designated-initializers: lookup tables (colour code, E-series)
+#   read like the datasheet positionally; .field = on every cell hides the data.
 # - modernize-use-trailing-return-type: style churn, no defect signal.
 # - portability-avoid-pragma-once: the project uses #pragma once throughout.
 WarningsAsErrors: '*'

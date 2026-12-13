@@ -81,6 +81,9 @@ colours; here they are labelled.
 - **Body colour:** the drawn body is beige for 3- and 4-band parts (carbon
   film look) and blue for 5- and 6-band parts (metal film). It's purely a
   visual cue and never carries information that isn't also in text.
+- **Limits per part type:** a single black band is a zero-ohm link
+  (resistors only). Inductors take 3–5 bands; 6-band (tempco) codes are
+  resistor-only.
 - The result updates live on every keystroke. Incomplete band sets show what
   is still missing ("needs a multiplier band") instead of an error.
 
@@ -126,11 +129,18 @@ renderer should not assume there are exactly two screens.
 
 | Situation | How it's shown |
 |-----------|----------------|
-| Band direction | Decode both directions. A direction is **invalid** if gold, silver or pink lands in a digit slot. Of the valid directions, rank by: value in an E-series matching the tolerance, then a tolerance band at the end. Show the primary reading. If the other direction is also valid, show it on a `reversed:` line; `x` flips. |
+| Band direction | Decode both directions. A direction is **invalid** if any colour lands in a role it can't have (gold as a digit, black as a tolerance…). Valid directions are scored: +4 if the value is in the series its tolerance implies (±5 % → E24, ±1 % → E96, …), else +2 if it's in any series; −3 if it starts with a black digit; +1 if it ends in gold or silver. Ties go to the direction as entered. Show the best reading. If the other direction is also valid, show it on a `reversed:` line; `x` flips. Palindromic sequences only produce one reading. |
+| Leading black digit | Legal arithmetic (black brown red = 100 Ω) but never printed on real parts. Kept, flagged with a note, ranked down. |
+| Grey or yellow tolerance band | Decoded per IEC 60062:2016 (±0.01 %, ±0.02 %), with a note that parts made before 2016 may use these colours differently. |
 | 5 bands | Either 3 digits + multiplier + tolerance, or military: 2 digits + multiplier + tolerance + reliability. Rank them the same way and show the alternative. |
 | Bare digits in Marking/CLI (`472`) | Read as a code (4.7 kΩ). The plain-number reading (472 Ω) goes on the "also" line. |
 | Code valid for several part types (`101`) | In auto mode: resistor first, then capacitor and inductor on the "also" line. |
 | Banded inductor vs resistor | They look alike (inductors are often fat, with a green body). The Bands result always has a dim `as an inductor:` hint. |
+
+**Value display.** Values always use an SI prefix with the number in
+[1, 1000) and only the digits the marking actually has: `470 mΩ`, `4.7 kΩ`,
+`100 nF`, `4.7 µH`. Notations like `0R47` or `R47` appear on the "also
+marked" line, not as the main value. Ranges are exact: `4.465 kΩ … 4.935 kΩ`.
 
 Confidence is shown with words and marks (`E24 ✓`, `not standard`,
 `reversed: not valid`), never with colour alone.
@@ -147,7 +157,10 @@ nco VALUE                   value → bands/codes nco 4.7k · nco 10uH · nco 10
 **How input is classified:**
 - If every argument is a colour, it's bands. Colours can be full names,
   IEC 60757 abbreviations (`ye vt rd gd`), or a single argument with
-  separators (`ye-vt-rd-gd`). Case doesn't matter.
+  separators (`ye-vt-rd-gd`). Case doesn't matter. Also accepted: `gray`,
+  `purple`, and `vi` for violet. Abbreviations that charts disagree on, such
+  as `gr` (green or grey?) and `bl` (black or blue?), are rejected with a
+  hint rather than guessed.
 - Otherwise a single argument is a marking or a value. A unit (`Ω`, `ohm`,
   `H`, `F`, `uH`, `nF`…) or a decimal point means it's a value.
   Letter-decimal codes like `4K7`, `R47` and `2n2` are markings; they decode

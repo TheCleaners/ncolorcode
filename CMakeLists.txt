@@ -45,6 +45,10 @@ target_compile_options(ncolorcode_warnings INTERFACE
 
 # --- core: pure decoding logic, no terminal I/O ---------------------------------
 add_library(ncolorcode_core STATIC
+    src/core/Bands.cpp
+    src/core/Colour.cpp
+    src/core/ESeries.cpp
+    src/core/Value.cpp
     src/core/Version.cpp)
 target_include_directories(ncolorcode_core PUBLIC src)
 target_compile_definitions(ncolorcode_core PRIVATE
