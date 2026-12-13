@@ -310,9 +310,10 @@ shortcuts work only on Bands, because on Marking letters are text.
 |------------|------------|--------|
 | `Tab` / `Shift-Tab` | | Switch screen |
 | `F1` | `?` | Help overlay: all keys, plus the colour table |
-| `Ctrl-Y` | `y` | Copy the value via OSC 52 (works over SSH in most terminals); flashes "copied" |
+| `Ctrl-Y` | `y` | Copy the value via OSC 52 (works over SSH in most terminals). OSC 52 has no reply, so the flash says "sent to clipboard", not "copied": tmux needs `set -g set-clipboard on`, and some terminals ask first or turn it off. |
 | `F2` | `t` | Cycle theme (dark / light / colourblind / mono) |
 | `F3` | `R` / `L` / `C` | Part type (on Marking, `F3` also offers *auto*) |
+| `F4` | `m` | Mouse on/off; off gives the terminal its own drag-to-select back. Saved. |
 | `Ctrl-C` | `q` | Quit (always restores the terminal) |
 | `Esc` | | Close an overlay, or clear the field / bands |
 
@@ -327,8 +328,9 @@ action has a keyboard equivalent.
   reacts.
 - On Marking, a click in the field moves the cursor there, and a click on
   `part:` cycles auto, R, L, C.
-- With mouse reporting on, most terminals still select text with Shift held.
-  `mouse = off` in the settings file turns reporting off entirely.
+- With mouse reporting on, the terminal's own drag-to-select needs Shift held
+  in most terminals; the help says so. `F4` / `m` turns reporting off (and
+  on again) at once, and the choice is saved as `mouse = on|off`.
 
 **Marking field editing:** `←` `→` `Home` `End`, `Backspace`, `Delete`,
 `Ctrl-A` / `Ctrl-E` (start / end), `Ctrl-U` / `Ctrl-K` (delete to start / end),
@@ -344,7 +346,7 @@ Pre-fills win over the saved screen and band count.
 
 Settings saved between runs in `$XDG_CONFIG_HOME/ncolorcode/config` (or
 `~/.config/ncolorcode/config`): theme, last screen, part type, band count,
-and `mouse = on|off` (only set by hand). Nothing else. The file is `key = value` lines, rewritten on exit; unknown or
+and `mouse = on|off`. Nothing else. The file is `key = value` lines, rewritten on exit; unknown or
 invalid lines are ignored.
 
 ## 6. Colour levels

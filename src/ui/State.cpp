@@ -140,7 +140,9 @@ void copy(State &s, Effects &fx)
         return;
     }
     fx.clipboard = r.copy;
-    s.flash = "copied " + r.copy;
+    // OSC 52 has no reply: say it was sent, not that it arrived (tmux and
+    // some terminals ignore it unless configured to allow it).
+    s.flash = "sent to clipboard: " + r.copy;
 }
 
 // Enter on Marking: show the value as bands.
@@ -192,6 +194,14 @@ void paletteKey(State &s, const Key &k)
         setSlot(s.bands, *c);
         s.overlay = Overlay::None;
     }
+}
+
+// The mouse is the terminal's or the app's: while the app has it, the
+// terminal's own drag-to-select needs Shift held.
+void toggleMouse(State &s)
+{
+    s.mouse = !s.mouse;
+    s.flash = s.mouse ? "mouse on (Shift+drag selects text)" : "mouse off: drag selects text";
 }
 
 void bandsKey(State &s, const Key &k, Effects &fx)
@@ -250,6 +260,7 @@ void bandsKey(State &s, const Key &k, Effects &fx)
     }
     else if (k.text == "y") copy(s, fx);
     else if (k.text == "t") s.theme = nextTheme(s.theme);
+    else if (k.text == "m") toggleMouse(s);
     else if (k.text == "?") s.overlay = Overlay::Help;
     else if (k.text == "q") s.quit = true;
 }
@@ -560,6 +571,8 @@ State update(State s, const Key &key, Effects &fx)
             s.overlay = Overlay::Help;
         } else if (key.fn == 2) {
             s.theme = nextTheme(s.theme);
+        } else if (key.fn == 4) {
+            toggleMouse(s);
         } else if (key.fn == 3) {
             if (s.screen == Screen::Bands) {
                 setPart(s.bands, nextPart(s.bands.part));

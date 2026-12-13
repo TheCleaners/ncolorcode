@@ -115,6 +115,7 @@ int run(const Launch &l, const AppEnv &env)
                 s = click(std::move(s), k->mouse, hits);
             else
                 s = update(std::move(s), *k, fx);
+            tty.setMouse(s.mouse);
             if (fx.clipboard)
                 tty.write(term::osc52(*fx.clipboard));
         }

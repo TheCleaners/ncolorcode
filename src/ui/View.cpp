@@ -523,7 +523,7 @@ void drawResult(Grid &g, int x, int y, int w, int h, const Result &r, const Pain
 void drawHelp(Grid &g, const Paint &p, const Glyphs &gl, int width, int height, bool ascii)
 {
     const int w = std::min(width - 2, 76);
-    const int h = std::min(height - 2, 16);
+    const int h = std::min(height - 2, 18);
     const int x = centreX(width, w);
     const int y = std::max(1, (height - h) / 2);
     g.fill(x, y, w, h, p.overlay);
@@ -538,7 +538,9 @@ void drawHelp(Grid &g, const Paint &p, const Glyphs &gl, int width, int height, 
         {"F1  ?", "this help"},
         {"F2  t", "theme"},
         {"F3  R L C", "part type"},
-        {"^Y  y", "copy the value"},
+        {"^Y  y", "copy the value (OSC 52)"},
+        {"F4  m", "mouse on/off"},
+        {"Shift+drag", "select text while the mouse is on"},
         {"^C  q", "quit"},
         {"", ""},
         {"←→ h l", "move between bands"},

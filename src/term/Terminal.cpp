@@ -76,6 +76,14 @@ namespace {
 constexpr std::array<int, 4> kSignals{SIGINT, SIGTERM, SIGHUP, SIGWINCH};
 }
 
+void Terminal::setMouse(bool on)
+{
+    if (m_saved->mouse == on)
+        return;
+    writeAll(STDOUT_FILENO, on ? kMouseOn : kMouseOff);
+    m_saved->mouse = on;
+}
+
 std::expected<std::unique_ptr<Terminal>, std::string> Terminal::open(bool mouse)
 {
     if (::isatty(STDIN_FILENO) != 1 || ::isatty(STDOUT_FILENO) != 1)

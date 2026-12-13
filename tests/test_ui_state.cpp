@@ -182,7 +182,7 @@ TEST_CASE("copy puts the value on the clipboard and flashes", "[ui][state]")
     auto r = type(ui::State{}, "472gy");
     REQUIRE(r.clipboard.size() == 1);
     CHECK(r.clipboard[0] == "4.7 kΩ ±5%");
-    CHECK(r.state.flash == "copied 4.7 kΩ ±5%");
+    CHECK(r.state.flash == "sent to clipboard: 4.7 kΩ ±5%");
     // The flash goes away on the next key.
     CHECK(type(r.state, "h").state.flash.empty());
     // Nothing to copy yet.
@@ -276,4 +276,20 @@ TEST_CASE("command-line pre-fill wins over settings", "[ui][state]")
     CHECK(m.screen == ui::Screen::Marking);
     CHECK(m.marking.cursor == 3);
     CHECK(m.marking.part == Part::Capacitor);
+}
+
+TEST_CASE("m and F4 toggle the mouse, and the setting is saved", "[ui]")
+{
+    ui::State s;
+    REQUIRE(s.mouse);
+    ui::Effects fx;
+    s = ui::update(s, term::Key::ch("m"), fx);
+    CHECK_FALSE(s.mouse);
+    CHECK(s.flash == "mouse off: drag selects text");
+    CHECK(ui::saveSettings(s).find("mouse = off") != std::string::npos);
+    s.screen = ui::Screen::Marking;
+    s = ui::update(s, term::Key::f(4), fx);
+    CHECK(s.mouse);
+    CHECK(s.marking.text.empty()); // F4 isn't typed into the field
+    CHECK_FALSE(ui::loadSettings(ui::State{}, "mouse = off\n").mouse);
 }

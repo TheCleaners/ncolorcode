@@ -24,6 +24,9 @@ public:
     // also turn on SGR mouse reporting (modes 1000 + 1006).
     [[nodiscard]] static std::expected<std::unique_ptr<Terminal>, std::string> open(bool mouse);
 
+    // Turn mouse reporting on or off while open (restored on close either way).
+    void setMouse(bool on);
+
     Terminal(const Terminal &) = delete;
     Terminal &operator=(const Terminal &) = delete;
     Terminal(Terminal &&) = delete;

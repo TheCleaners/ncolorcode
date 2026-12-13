@@ -2,24 +2,24 @@
  ncolorcode   [ Bands ]   Marking                                     truecolor |
 ────────────────────────────────────────────────────────────────────────────────|
   Part  [R]esistor (L)Inductor (C)apacitor                   Bands 3 [4] 5 6 1  |
-                                                                                |
   ╭─ Help ───────────────────────────────────────────────────────────────────╮  |
   │ Tab          switch screen                         BK  black  0          │  |
   │ F1  ?        this help                             BN  brown  1 ±1%      │  |
   │ F2  t        theme                                 RD  red    2 ±2%      │  |
   │ F3  R L C    part type                             OG  orange 3 ±0.05%   │  |
-  │ ^Y  y        copy the value                        YE  yellow 4 ±0.02%   │  |
-  │ ^C  q        quit                                  GN  green  5 ±0.5%    │  |
-  │                                                    BU  blue   6 ±0.25%   │  |
-  │ ←→ h l       move between bands                    VT  violet 7 ±0.1%    │  |
-  │ ↑↓ k j       step through colours                  GY  grey   8 ±0.01%   │  |
-  │ 0-9          set a colour by digit                 WH  white  9          │  |
-  │ g s n p      gold silver none pink                 GD  gold     ±5%      │  |
-  │ Enter        palette / Marking: to Bands           SR  silver   ±10%     │  |
-  │ b  x         band count / flip                     PK  pink              │  |
-  │ Esc          close / clear                         --  none     ±20%     │  |
+  │ ^Y  y        copy the value (OSC 52)               YE  yellow 4 ±0.02%   │  |
+  │ F4  m        mouse on/off                          GN  green  5 ±0.5%    │  |
+  │ Shift+drag   select text while the mouse is on     BU  blue   6 ±0.25%   │  |
+  │ ^C  q        quit                                  VT  violet 7 ±0.1%    │  |
+  │                                                    GY  grey   8 ±0.01%   │  |
+  │ ←→ h l       move between bands                    WH  white  9          │  |
+  │ ↑↓ k j       step through colours                  GD  gold     ±5%      │  |
+  │ 0-9          set a colour by digit                 SR  silver   ±10%     │  |
+  │ g s n p      gold silver none pink                 PK  pink              │  |
+  │ Enter        palette / Marking: to Bands           --  none     ±20%     │  |
+  │ b  x         band count / flip                                           │  |
+  │ Esc          close / clear                                               │  |
   ╰───────────────────────────────────────────────────────────── Esc closes ─╯  |
-  │                                                                          │  |
   │                                                                          │  |
   ╰──────────────────────────────────────────────────────────────────────────╯  |
  ←→ band · ↑↓ colour · 0-9 g s n p set · ⏎ palette · y copy · ? help · q quit   |
@@ -27,7 +27,6 @@
 aaaaaaaaaaaabbcccccccccbdddddddddddbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 ..ffffffgggggggggg...........................................ffffff..ggg........
-................................................................................
 ..hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh..
 ..hihhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijjjjiiiiiiiiiiiiiiiiiiih..
 ..hihhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiikkkkiiiiiiiiiiiiiiiiiiih..
@@ -43,8 +42,9 @@ eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 ..hihhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiuuuuiiiiiiiiiiiiiiiiiiih..
 ..hihhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiivvvviiiiiiiiiiiiiiiiiiih..
 ..hihhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiwwwwiiiiiiiiiiiiiiiiiiih..
+..hihhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiih..
+..hihhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiih..
 ..hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh..
-..e..........................................................................e..
 ..e..........................................................................e..
 ..eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee..
 .ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff...
