@@ -82,8 +82,19 @@ colours; here they are labelled.
   film look) and blue for 5- and 6-band parts (metal film). It's purely a
   visual cue and never carries information that isn't also in text.
 - **Limits per part type:** a single black band is a zero-ohm link
-  (resistors only). Inductors take 3–5 bands; 6-band (tempco) codes are
-  resistor-only.
+  (resistors only). 6-band (tempco) codes are resistor-only.
+- **Inductor schemes.** IEC 60062 has no inductor code, so inductors use
+  their own tables (values in µH):
+  - *EIA* (3 or 4 bands): digit, digit, multiplier (silver ×0.01, gold ×0.1,
+    black … yellow ×1 … ×10000), tolerance (gold ±5%, silver ±10%,
+    black or none ±20%).
+  - *MIL-PRF-15305* (4 or 5 bands): a wide silver identifier band, three
+    value bands, then tolerance (brown 1%, red 2%, orange 3%, gold 5%,
+    silver 10%, none 20%). Gold in the first or second value band is the
+    decimal point (`gold yellow violet` = 0.47 µH, `red gold red` = 2.2 µH);
+    otherwise it's digit, digit, multiplier (black … orange).
+  The palette for each slot follows the scheme. Manufacturer variants (ES24's
+  `d1.d2` reading, for instance) are only mentioned in a note.
 - The result updates live on every keystroke. Incomplete band sets show what
   is still missing ("needs a multiplier band") instead of an error.
 
@@ -132,7 +143,9 @@ renderer should not assume there are exactly two screens.
 | Band direction | Decode both directions. A direction is **invalid** if any colour lands in a role it can't have (gold as a digit, black as a tolerance…). Valid directions are scored: +4 if the value is in the series its tolerance implies (±5 % → E24, ±1 % → E96, …), else +2 if it's in any series; −3 if it starts with a black digit; +1 if it ends in gold or silver. Ties go to the direction as entered. Show the best reading. If the other direction is also valid, show it on a `reversed:` line; `x` flips. Palindromic sequences only produce one reading. |
 | Leading black digit | Legal arithmetic (black brown red = 100 Ω) but never printed on real parts. Kept, flagged with a note, ranked down. |
 | Grey or yellow tolerance band | Decoded per IEC 60062:2016 (±0.01 %, ±0.02 %), with a note that parts made before 2016 may use these colours differently. |
-| 5 bands | Either 3 digits + multiplier + tolerance, or military: 2 digits + multiplier + tolerance + reliability. Rank them the same way and show the alternative. |
+| 5 bands | 3 digits + multiplier + tolerance. *Planned:* the MIL resistor reading (2 digits + multiplier + tolerance + failure-rate band), ranked the same way and shown as the alternative. |
+| Inductor: EIA or MIL-PRF-15305 | Both schemes are tried in both directions, but MIL only where its silver identifier band is. A MIL reading gets +3 (the identifier is strong evidence). Readings from the other scheme are labelled with it (`MIL-PRF-15305, reversed: …`). Every inductor reading carries a note naming its scheme. |
+| Auto part type for bands | Read as a resistor. If no resistor reading is valid but an inductor one is (a MIL silver identifier, say), or the resistor reading starts with a black digit and the inductor reading doesn't (`red violet brown black` = 270 µH ±20%), show the inductor reading with a note saying why. |
 | Bare digits in Marking/CLI (`472`) | Read as a code (4.7 kΩ). The plain-number reading (472 Ω) goes on the "also" line. |
 | Code valid for several part types (`101`) | In auto mode: resistor first, then capacitor and inductor on the "also" line. |
 | Banded inductor vs resistor | They look alike (inductors are often fat, with a green body). The Bands result always has a dim `as an inductor:` hint. |
@@ -171,13 +184,13 @@ nco VALUE                   value → bands/codes nco 4.7k · nco 10uH · nco 10
 | Option | Meaning |
 |--------|---------|
 | `-t, --type r\|l\|c` | Force the part type (default: auto) |
-| `-b, --bands 4\|5\|6` | Band count for value-to-bands output (default: 4 if the value fits E24, else 5) |
+| `-b, --bands 4\|5` | Bands for value-to-bands output (default: 4 when the value has two significant digits, else 5). Not 6: the tempco band can't be inferred from a value. |
 | `-i, --interactive` | Open the TUI pre-filled with the arguments |
 | `--json` | Machine-readable output (schema TBD, versioned) |
 | `--color=auto\|always\|never` | `auto` respects the `NO_COLOR` environment variable and non-tty output |
 | `-h`, `-V` | Help, version |
 
-**Example output** (implemented for bands). On a colour terminal each band
+**Example output.** On a colour terminal each band
 is painted in its colour *and* labelled with its IEC code. The body is beige
 or blue, with a wider gap before the tolerance band, as on real parts:
 
@@ -193,9 +206,41 @@ $ nco bn rd bk bk bn | cat          # piped: no escapes, colour names
   as entered: 120 Ω ±1%, less likely (not in E96)
   as an inductor: 10 mH
 
-$ nco 01C                           # planned
-  10 kΩ ±1%   EIA-96 code: 01 = 100, C = ×100
+$ nco sr bu gd gy sr | cat          # MIL-PRF-15305 inductor
+6.8 µH ±10%  (6.12 µH … 7.48 µH)  E12 ✓  [silver blue gold grey silver]
+  not a valid resistor code, so read as an inductor
+  MIL-PRF-15305 code (wide silver identifier band)
+  reversed: 8.6 µH ±10%, less likely (not in E12)
+
+$ nco 472 | cat
+4.7 kΩ  3-digit resistor code: 47 × 10² Ω  E6 ✓
+  also: capacitor 4.7 nF, inductor 4.7 mH, resistor 472 Ω (plain number)
+  same value: 4K7, 4701
+  bands: yellow violet red (+ tolerance band)
+
+$ nco 01C | cat
+10 kΩ ±1%  EIA-96 code: 01 = 100, C = × 10²  E96 ✓
+  same value: 10K, 103, 1002
+  bands: brown black orange brown
+
+$ nco 2A104K | cat                  # EIA voltage code + tolerance letter
+100 nF ±10% 100 V  3-digit capacitor code: 10 × 10⁴ pF  E12 ✓
+  same value: 100n, 104
 ```
+
+**Marking output.**
+- The first line is the most likely reading: value, tolerance and rated
+  voltage if marked, how it was read, and the series check. Without a
+  tolerance the check names the smallest series that holds the value, or
+  gives a nearest-E24 hint.
+- `also:` lists the other part types and readings, unless `-t` was given.
+- `same value:` lists the other markings for the value, and `bands:` its
+  colour bands (painted on a colour terminal). If the marking has no
+  tolerance, the swatch has no tolerance band and says so.
+- A voltage rating (`2A`, `50V`) means a capacitor, so no other part type
+  is listed.
+- Capacitor tolerance letter `P` isn't decoded: EIA uses it for +100/−0 %
+  and IEC 60062 for ±0.02 %.
 
 - The **series check** is against the series the tolerance implies: `E24 ✓`,
   or `not in E24, nearest 4.7 kΩ`.
@@ -204,7 +249,8 @@ $ nco 01C                           # planned
 - The `as an inductor:` hint appears unless `-t` was given.
 - With a non-UTF-8 locale the output is ASCII (`kohm`, `+/-`, `...`, `ok`).
 - If no reading is valid, the reasons go to stderr with the band numbers, and
-  the exit code is 1.
+  the exit code is 1. A marking or value that can't be read at all is a
+  usage error (exit 2).
 
 **Exit codes:** `0` decoded; `1` well-formed but not valid (e.g. gold as a
 first band); `2` usage error. When an input has alternatives, the exit code is

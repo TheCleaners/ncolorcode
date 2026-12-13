@@ -48,6 +48,7 @@ add_library(ncolorcode_core STATIC
     src/core/Bands.cpp
     src/core/Colour.cpp
     src/core/ESeries.cpp
+    src/core/Marking.cpp
     src/core/Value.cpp
     src/core/Version.cpp)
 target_include_directories(ncolorcode_core PUBLIC src)

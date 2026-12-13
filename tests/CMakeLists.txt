@@ -3,6 +3,7 @@ add_executable(ncolorcode_tests
     test_cli.cpp
     test_colour.cpp
     test_eseries.cpp
+    test_marking.cpp
     test_term_colour.cpp
     test_value.cpp
     test_version.cpp)

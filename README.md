@@ -5,21 +5,26 @@
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 A terminal app (TUI and one-shot CLI) for decoding electronic component
-markings: resistor and inductor colour bands, and related codes. It is meant
+markings: resistor and inductor colour bands (IEC 60062, EIA and
+MIL-PRF-15305), printed resistor/capacitor/inductor codes, and typed values. It is meant
 to look good in a modern terminal (true colour / 256 colour, with a fallback
 for basic terminals) and to be quick to use from the keyboard.
 
 Installs as `ncolorcode`, with the short alias `nco`.
 
-> **Status: early development.** Colour-band decoding works from the command
-> line (resistors and inductors). Printed markings, value lookup and the
-> interactive TUI are next; see [`docs/ux.md`](docs/ux.md) for the design.
+> **Status: early development.** The command line decodes colour bands
+> (resistors and inductors), printed markings and values. The interactive TUI
+> is next; see [`docs/ux.md`](docs/ux.md) for the design.
 
 ```console
 $ nco yellow violet red gold
   ━━  YE   VT   RD     GD  ━━  4.7 kΩ ±5%  (4.465 kΩ … 4.935 kΩ)  E24 ✓
                                reversed: not valid (gold can't be a digit band)
                                as an inductor: 4.7 mH
+
+$ nco 104J
+  100 nF ±5%  3-digit capacitor code: 10 × 10⁴ pF  E24 ✓
+  same value: 100n, 104
 ```
 
 In a colour terminal the bands are drawn in their real colours (true colour,
@@ -30,7 +35,7 @@ In a colour terminal the bands are drawn in their real colours (true colour,
 **v1**
 - Resistor colour bands: 3, 4, 5 and 6 bands (tolerance, temperature coefficient,
   min/max range).
-- Inductor colour bands, including the military style.
+- Inductor colour bands: the EIA code and MIL-PRF-15305 (wide silver band).
 - Capacitor colour codes.
 - Printed and SMD markings: 3/4-digit and EIA-96 resistor codes, `4K7`-style
   codes, ceramic and film capacitor codes with tolerance and voltage letters,
@@ -47,9 +52,19 @@ In a colour terminal the bands are drawn in their real colours (true colour,
 
 ## Building
 
-Requires CMake 3.25+, Ninja and a C++23 compiler (GCC 14+ or Clang 18+ with
+Requires CMake 3.25+ and a C++23 compiler (GCC 14+ or Clang 18+ with
 libstdc++ 14+). Tests need [Catch2 v3](https://github.com/catchorg/Catch2)
-(Debian/Ubuntu: `apt install catch2`).
+(Debian/Ubuntu: `apt install catch2`); without it the tests are skipped.
+
+Plain CMake works with any generator:
+
+```sh
+cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
+ctest --test-dir build
+```
+
+The presets below (what CI and contributors use) pick
+[Ninja](https://ninja-build.org/), so install it if you use them:
 
 ```sh
 cmake --preset debug && cmake --build --preset debug && ctest --preset debug

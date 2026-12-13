@@ -122,6 +122,7 @@ TEST_CASE("inductors use microhenries", "[bands]")
     CHECK(fmt(*d.best()) == "1 mH");
     CHECK(fmt(*decode({Yellow, Violet, Gold, Silver}, Part::Inductor).best()) == "4.7 µH");
     CHECK_FALSE(decodeBands(std::vector{Brown, Black, Black, Red, Brown, Red}, Part::Inductor));
+    CHECK(decode({Brown, Black, Red, Gold}, Part::Inductor).best()->scheme == BandScheme::EiaInductor);
 }
 
 TEST_CASE("symmetric sequences yield one candidate", "[bands]")
@@ -155,15 +156,107 @@ TEST_CASE("band counts and parts that can't be decoded", "[bands]")
     CHECK_FALSE(decodeBands(std::vector{Red, Red, Red, Gold}, Part::Capacitor));
 }
 
-TEST_CASE("palette validity per role", "[bands]")
+TEST_CASE("palette validity per role and scheme", "[bands]")
 {
-    CHECK_FALSE(colourValidFor(Gold, BandRole::Digit));
-    CHECK(colourValidFor(Gold, BandRole::Multiplier));
-    CHECK(colourValidFor(Pink, BandRole::Multiplier));
-    CHECK_FALSE(colourValidFor(Pink, BandRole::Tolerance));
-    CHECK_FALSE(colourValidFor(None, BandRole::Multiplier));
-    CHECK(colourValidFor(None, BandRole::Tolerance));
-    CHECK_FALSE(colourValidFor(White, BandRole::Tolerance));
-    CHECK_FALSE(colourValidFor(White, BandRole::Tempco));
-    CHECK(colourValidFor(Black, BandRole::Tempco));
+    constexpr auto Iec = BandScheme::Iec60062;
+    constexpr auto Eia = BandScheme::EiaInductor;
+    constexpr auto Mil = BandScheme::Mil15305;
+    CHECK_FALSE(colourValidFor(Gold, BandRole::Digit, Iec));
+    CHECK(colourValidFor(Gold, BandRole::Multiplier, Iec));
+    CHECK(colourValidFor(Pink, BandRole::Multiplier, Iec));
+    CHECK_FALSE(colourValidFor(Pink, BandRole::Tolerance, Iec));
+    CHECK_FALSE(colourValidFor(None, BandRole::Multiplier, Iec));
+    CHECK(colourValidFor(None, BandRole::Tolerance, Iec));
+    CHECK_FALSE(colourValidFor(White, BandRole::Tolerance, Iec));
+    CHECK_FALSE(colourValidFor(White, BandRole::Tempco, Iec));
+    CHECK(colourValidFor(Black, BandRole::Tempco, Iec));
+
+    // Inductors have their own tables.
+    CHECK(colourValidFor(Black, BandRole::Tolerance, Eia));   // ±20 %
+    CHECK_FALSE(colourValidFor(Brown, BandRole::Tolerance, Eia));
+    CHECK(colourValidFor(Yellow, BandRole::Multiplier, Eia)); // ×10000
+    CHECK_FALSE(colourValidFor(Green, BandRole::Multiplier, Eia));
+    CHECK_FALSE(colourValidFor(Pink, BandRole::Multiplier, Eia));
+    CHECK(colourValidFor(Orange, BandRole::Tolerance, Mil));  // ±3 %
+    CHECK_FALSE(colourValidFor(Yellow, BandRole::Multiplier, Mil));
+    CHECK(colourValidFor(Gold, BandRole::DigitOrPoint, Mil));
+    CHECK(colourValidFor(Silver, BandRole::Identifier, Mil));
+    CHECK_FALSE(colourValidFor(Gold, BandRole::Identifier, Mil));
+}
+
+// Examples from the Bourns colour-code marking sheets (EIA STD and MIL STD)
+// and common EIA inductor charts.
+TEST_CASE("EIA inductor code", "[bands][inductor]")
+{
+    const auto a = decode({Blue, Grey, Gold, Silver}, Part::Inductor);   // Bourns
+    REQUIRE(a.best());
+    CHECK(a.best()->scheme == BandScheme::EiaInductor);
+    CHECK(fmt(*a.best()) == "6.8 \u00b5H");
+    CHECK(a.best()->toleranceCentiPct == 1000);
+
+    const auto b = decode({Red, Violet, Brown, Gold}, Part::Inductor);   // Bourns
+    CHECK(fmt(*b.best()) == "270 \u00b5H");
+    CHECK(b.best()->toleranceCentiPct == 500);
+
+    const auto c = decode({Red, Violet, Brown, Black}, Part::Inductor);  // black = ±20 %
+    CHECK(fmt(*c.best()) == "270 \u00b5H");
+    CHECK(c.best()->toleranceCentiPct == 2000);
+
+    const auto d = decode({Brown, Black, Yellow, Gold}, Part::Inductor); // yellow = ×10000
+    CHECK(fmt(*d.best()) == "100 mH");
+
+    const auto e = decode({Red, Red, Brown, Brown}, Part::Inductor);     // brown isn't an inductor tolerance
+    for (const auto &cand : e.candidates)
+        CHECK_FALSE(cand.reading);
+}
+
+TEST_CASE("MIL-PRF-15305 inductor code", "[bands][inductor]")
+{
+    // Bourns MIL STD: silver | blue gold grey | silver = 6.8 µH ±10 %.
+    const auto a = decode({Silver, Blue, Gold, Grey, Silver}, Part::Inductor);
+    REQUIRE(a.best());
+    CHECK(a.best()->scheme == BandScheme::Mil15305);
+    CHECK(fmt(*a.best()) == "6.8 \u00b5H");
+    CHECK(a.best()->toleranceCentiPct == 1000);
+    CHECK_FALSE(a.candidates.front().reversed);
+
+    // Bourns MIL STD: silver | red violet brown | gold = 270 µH ±5 %.
+    const auto b = decode({Silver, Red, Violet, Brown, Gold}, Part::Inductor);
+    CHECK(fmt(*b.best()) == "270 \u00b5H");
+    CHECK(b.best()->toleranceCentiPct == 500);
+
+    // Gold first: 0.47 µH. Gold second: 2.2 µH. Orange multiplier: 27 mH.
+    CHECK(fmt(*decode({Silver, Gold, Yellow, Violet, Silver}, Part::Inductor).best()) == "470 nH");
+    CHECK(fmt(*decode({Silver, Red, Gold, Red, Silver}, Part::Inductor).best()) == "2.2 \u00b5H");
+    CHECK(fmt(*decode({Silver, Red, Violet, Orange, Gold}, Part::Inductor).best()) == "27 mH");
+
+    // No tolerance band (body colour): ±20 %.
+    const auto c = decode({Silver, Red, Gold, Red}, Part::Inductor);
+    REQUIRE(c.best());
+    CHECK(c.best()->scheme == BandScheme::Mil15305);
+    CHECK(c.best()->toleranceImplied);
+
+    // MIL tolerances differ from IEC: orange is ±3 %.
+    CHECK(decode({Silver, Red, Violet, Brown, Orange}, Part::Inductor).best()->toleranceCentiPct == 300);
+}
+
+TEST_CASE("MIL-PRF-15305 rejects gold in the third value band", "[bands][inductor]")
+{
+    const auto d = decode({Silver, Red, Violet, Gold, Silver}, Part::Inductor);
+    const auto mil = std::ranges::find_if(d.candidates, [](const BandCandidate &c) {
+        return c.scheme == BandScheme::Mil15305 && !c.reversed;
+    });
+    REQUIRE(mil != d.candidates.end());
+    REQUIRE_FALSE(mil->reading);
+    CHECK(mil->reading.error().message == "gold is only a decimal point in the first or second value band");
+    CHECK(mil->reading.error().band == 3);
+}
+
+TEST_CASE("EIA reading beats a reversed MIL reading", "[bands][inductor]")
+{
+    // blue grey gold silver could be MIL read backwards (silver identifier
+    // last), but 6.8 µH ±10 % is the sensible, E12 reading.
+    const auto d = decode({Blue, Grey, Gold, Silver}, Part::Inductor);
+    REQUIRE(d.best());
+    CHECK(d.best()->scheme == BandScheme::EiaInductor);
 }

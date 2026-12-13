@@ -90,6 +90,7 @@ std::string_view unitSymbol(Unit u, FormatOptions opt) noexcept
     case Unit::Ohm:   return opt.ascii ? "ohm" : "Ω";
     case Unit::Henry: return "H";
     case Unit::Farad: return "F";
+    case Unit::Volt:  return "V";
     }
     return {};
 }

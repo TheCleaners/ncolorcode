@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "cli/Cli.h"
 
+#include <algorithm>
 #include <expected>
 #include <format>
 #include <optional>
@@ -9,6 +10,7 @@
 #include "core/Bands.h"
 #include "core/Colour.h"
 #include "core/ESeries.h"
+#include "core/Marking.h"
 #include "core/Value.h"
 #include "core/Version.h"
 #include "ui/Palette.h"
@@ -38,6 +40,7 @@ Glyphs glyphs(bool ascii) noexcept
 struct Options {
     term::ColorMode               color = term::ColorMode::Auto;
     std::optional<Part>           part;
+    int                           bandCount = 4; // value → bands: 4 if the value allows, else 5
     bool                          help = false;
     bool                          version = false;
     std::vector<std::string_view> positional;
@@ -99,6 +102,13 @@ std::expected<Options, std::string> parseArgs(std::span<const std::string_view> 
             if (!part)
                 return std::unexpected(std::format("--type must be r, l or c, not '{}'", *v));
             o.part = part;
+        } else if (a == "-b" || a == "--bands" || a.starts_with("--bands=")) {
+            const auto v = valueOf(a == "-b" ? "-b" : "--bands");
+            if (!v)
+                return std::unexpected(v.error());
+            if (*v != "4" && *v != "5")
+                return std::unexpected(std::format("--bands must be 4 or 5, not '{}'", *v));
+            o.bandCount = (*v == "4") ? 4 : 5;
         } else {
             return std::unexpected(std::format("unknown option '{}'", a));
         }
@@ -130,13 +140,18 @@ std::string usage(std::string_view prog, bool ascii)
     const FormatOptions fo{.ascii = ascii};
     std::string s;
     s += std::format("Usage: {} [OPTIONS] BAND...\n", prog);
-    s += "Decode electronic component colour bands.\n\n";
+    s += std::format("       {} [OPTIONS] MARKING|VALUE\n", prog);
+    s += "Decode electronic component colour bands and printed markings.\n\n";
     s += std::format("  {} yellow violet red gold      {} {} {}\n", prog, g.arrow,
                      formatValue(makeValue(47, 2), Unit::Ohm, fo), formatTolerance(500, fo));
     s += std::format("  {} ye-vt-rd-gd                 IEC 60757 codes, any separator\n", prog);
-    s += std::format("  {} -t l brown black red gold   read as an inductor\n\n", prog);
+    s += std::format("  {} -t l brown black red gold   read as an inductor\n", prog);
+    s += std::format("  {} sr bu gd gy sr              MIL-PRF-15305 inductor (wide silver first)\n", prog);
+    s += std::format("  {} 472 · 4K7 · 01C · 2A104K    printed markings\n", prog);
+    s += std::format("  {} 4.7k · 10uH · 100nF         a value: its markings and bands\n\n", prog);
     s += "Options:\n"
-         "  -t, --type r|l|c   part type: resistor (default), inductor, capacitor\n"
+         "  -t, --type r|l|c   part type: resistor, inductor, capacitor (default: auto)\n"
+         "  -b, --bands 4|5    bands to show for a value (default: 4 when it fits)\n"
          "      --color=WHEN   auto (default), always or never; NO_COLOR is honoured\n"
          "  -h, --help         show this help\n"
          "  -V, --version      show the version\n\n"
@@ -144,8 +159,7 @@ std::string usage(std::string_view prog, bool ascii)
          "         gold silver pink none\n"
          "     or: BK BN RD OG YE GN BU VT GY WH GD SR PK\n\n"
          "Exit status: 0 decoded, 1 not a valid code, 2 usage error.\n"
-         "Printed markings (472, 4K7, 104J...), value lookup and the interactive\n"
-         "TUI are still being built.\n";
+         "The interactive TUI is still being built.\n";
     return s;
 }
 
@@ -202,9 +216,17 @@ std::string valueAndTolerance(const BandReading &r, const FormatOptions &fo)
                        formatTolerance(r.toleranceCentiPct, fo));
 }
 
-std::string describeCandidate(const BandCandidate &c, const FormatOptions &fo)
+std::string candidateLabel(const BandCandidate &c, std::optional<BandScheme> mainScheme)
 {
-    const std::string_view label = c.reversed ? "reversed" : "as entered";
+    const std::string_view dir = c.reversed ? "reversed" : "as entered";
+    if (mainScheme && c.scheme == *mainScheme)
+        return std::string(dir);
+    return std::format("{}, {}", schemeName(c.scheme), dir);
+}
+
+std::string describeCandidate(const BandCandidate &c, BandScheme mainScheme, const FormatOptions &fo)
+{
+    const std::string label = candidateLabel(c, mainScheme);
     if (!c.reading)
         return std::format("{}: not valid ({})", label, c.reading.error().message);
     const BandReading &r = *c.reading;
@@ -216,17 +238,37 @@ std::string describeCandidate(const BandCandidate &c, const FormatOptions &fo)
 
 Output decodeAndPrint(std::span<const Colour> bands, const Options &opt, const Environment &env)
 {
-    const Part part = opt.part.value_or(Part::Resistor);
-    const auto decoded = decodeBands(bands, part);
+    Part part = opt.part.value_or(Part::Resistor);
+    auto decoded = decodeBands(bands, part);
+    // Auto: a sequence that's only valid as an inductor (a MIL-PRF-15305
+    // silver identifier, say) is shown as one instead of failing.
+    // Likewise when the resistor reading starts with a black digit and the
+    // inductor one doesn't: red violet brown black is 270 µH ±20 %.
+    const auto leadingBlack = [](const BandReading *r) {
+        return r != nullptr && std::ranges::any_of(r->notes, [](const std::string &n) {
+            return n.starts_with("starts with a black");
+        });
+    };
+    bool fellBackToInductor = false;
+    const BandReading *asR = decoded ? decoded->best() : nullptr;
+    if (!opt.part && (asR == nullptr || leadingBlack(asR))) {
+        if (auto asL = decodeBands(bands, Part::Inductor); asL && asL->best() && !leadingBlack(asL->best())) {
+            decoded = std::move(asL);
+            part = Part::Inductor;
+            fellBackToInductor = true;
+        }
+    }
     if (!decoded)
         return {.out = {}, .err = std::format("{}: {}\n", env.prog, decoded.error()), .exitCode = 1};
 
     const BandDecode &d = *decoded;
     const BandReading *best = d.best();
     if (best == nullptr) {
-        std::string err = std::format("{}: not a valid colour code\n", env.prog);
+        std::string err = std::format("{}: not a valid {} colour code\n", env.prog, partName(part));
+        const std::optional<BandScheme> only = part == Part::Resistor
+            ? std::optional(BandScheme::Iec60062) : std::nullopt;
         for (const BandCandidate &c : d.candidates)
-            err += std::format("  {}: {} (band {})\n", c.reversed ? "reversed" : "as entered",
+            err += std::format("  {}: {} (band {})\n", candidateLabel(c, only),
                                c.reading.error().message, c.reading.error().band + 1);
         return {.out = {}, .err = std::move(err), .exitCode = 1};
     }
@@ -250,12 +292,15 @@ Output decodeAndPrint(std::span<const Colour> bands, const Options &opt, const E
 
     // Secondary lines: direction, notes, other readings, inductor hint.
     std::vector<std::string> extra;
+    if (fellBackToInductor)
+        extra.emplace_back(asR == nullptr ? "not a valid resistor code, so read as an inductor"
+                                          : "read as an inductor: as a resistor it would start with a black (0) digit");
     if (d.candidates.front().reversed)
         extra.emplace_back("read from the other end: the bands were entered back to front");
     for (const std::string &note : best->notes)
         extra.push_back(note);
     for (std::size_t i = 1; i < d.candidates.size(); ++i)
-        extra.push_back(describeCandidate(d.candidates[i], fo));
+        extra.push_back(describeCandidate(d.candidates[i], best->scheme, fo));
     if (!opt.part && part == Part::Resistor && !best->zeroOhm) {
         if (const auto asL = decodeBands(bands, Part::Inductor); asL && asL->best())
             extra.push_back(std::format("as an inductor: {}",
@@ -290,6 +335,132 @@ Output decodeAndPrint(std::span<const Colour> bands, const Options &opt, const E
     return o;
 }
 
+// The tolerance band colour for a reading, in the scheme bandsFor() uses.
+std::optional<Colour> toleranceBand(const MarkingReading &r)
+{
+    if (!r.tolerance || r.tolerance->absolute || !r.tolerance->symmetric())
+        return std::nullopt;
+    const int t = r.tolerance->plusCentiPct;
+    if (r.part == Part::Inductor) {
+        switch (t) {
+        case 500:  return Colour::Gold;
+        case 1000: return Colour::Silver;
+        case 2000: return Colour::Black;
+        default:   return std::nullopt;
+        }
+    }
+    return toleranceColour(t);
+}
+
+// "E24 ✓" against the tolerance's series, or, with no tolerance, the
+// smallest series that holds the value; a nearest-E24 hint otherwise.
+std::string markingSeries(const MarkingReading &r, const Glyphs &g, const FormatOptions &fo)
+{
+    if (r.zeroOhm || r.value.mantissa <= 0)
+        return {};
+    if (r.tolerance && !r.tolerance->absolute && r.tolerance->symmetric()) {
+        const ESeries want = seriesForTolerance(r.tolerance->plusCentiPct);
+        if (inSeries(r.value, want))
+            return std::format("{} {}", seriesName(want), g.check);
+        if (const auto near = nearestInSeries(r.value, want))
+            return std::format("not in {}, nearest {}", seriesName(want), formatValue(*near, unitFor(r.part), fo));
+    }
+    for (const ESeries e : kAllSeries) {
+        if (inSeries(r.value, e))
+            return std::format("{} {}", seriesName(e), g.check);
+    }
+    if (const auto near = nearestInSeries(r.value, ESeries::E24))
+        return std::format("not a standard value, nearest E24 {}", formatValue(*near, unitFor(r.part), fo));
+    return {};
+}
+
+Output markingAndPrint(std::string_view text, const Options &opt, const Environment &env)
+{
+    const FormatOptions fo{.ascii = env.ascii};
+    const auto decoded = decodeMarking(text, opt.part, fo);
+    if (!decoded)
+        return {.out = {}, .err = std::format("{}: {} (try --help)\n", env.prog, decoded.error()), .exitCode = 2};
+
+    const Level lvl = env.levelFor(opt.color);
+    const Glyphs g = glyphs(env.ascii);
+    const std::vector<MarkingReading> &all = *decoded;
+    const MarkingReading &r = all.front();
+    const Unit unit = unitFor(r.part);
+
+    // Main line: value, tolerance, rating, then how it was read.
+    std::string value = formatValue(r.value, unit, fo);
+    if (r.tolerance)
+        value += " " + formatTolerance(*r.tolerance, unit, fo);
+    if (r.ratedVolts)
+        value += std::format(" {}", formatValue(*r.ratedVolts, Unit::Volt, fo));
+    std::string how = r.scheme == "value" ? std::string(partName(r.part)) : r.scheme;
+    if (r.scheme != "value" && all.size() > 1 && !r.scheme.contains(partName(r.part)))
+        how = std::format("{} {}", partName(r.part), r.scheme);
+    if (!r.explanation.empty())
+        how += ": " + r.explanation;
+    const std::string series = markingSeries(r, g, fo);
+
+    std::vector<std::string> extra(r.notes);
+    if (all.size() > 1) {
+        std::string also;
+        for (std::size_t i = 1; i < all.size(); ++i) {
+            const MarkingReading &o = all[i];
+            also += std::format("{}{} {}", also.empty() ? "" : ", ", partName(o.part),
+                                formatValue(o.value, unitFor(o.part), fo));
+            if (o.scheme != r.scheme && o.scheme != "value" && (o.part == r.part || o.scheme == "plain number"))
+                also += std::format(" ({})", o.scheme);
+        }
+        extra.push_back("also: " + also);
+    }
+    if (!r.zeroOhm) {
+        const auto marks = markingsFor(r.value, r.part);
+        std::string same;
+        for (const std::string &m : marks) {
+            if (m != text)
+                same += std::format("{}{}", same.empty() ? "" : ", ", m);
+        }
+        if (!same.empty())
+            extra.push_back("same value: " + same);
+    }
+    const auto bands = r.zeroOhm ? std::optional(std::vector{Colour::Black})
+                                 : bandsFor(r.value, r.part, opt.bandCount, toleranceBand(r));
+
+    Output o;
+    if (lvl == Level::Plain) {
+        o.out = value + "  " + how;
+        if (!series.empty())
+            o.out += "  " + series;
+        o.out += '\n';
+        for (const std::string &e : extra)
+            o.out += "  " + e + "\n";
+        if (bands) {
+            std::string names;
+            for (const Colour c : *bands)
+                names += std::format("{}{}", names.empty() ? "" : " ", info(c).name);
+            o.out += std::format("  bands: {}{}\n", names,
+                                 toleranceBand(r) || r.zeroOhm ? "" : " (+ tolerance band)");
+        }
+        return o;
+    }
+
+    const Style bold{.fg = std::nullopt, .bg = std::nullopt, .attrs = term::attr::Bold};
+    const Style dim{.fg = std::nullopt, .bg = std::nullopt, .attrs = term::attr::Dim};
+    o.out = "  " + styled(value, bold, lvl) + "  " + how;
+    if (!series.empty())
+        o.out += "  " + series;
+    o.out += '\n';
+    for (const std::string &e : extra)
+        o.out += "  " + styled(e, dim, lvl) + "\n";
+    if (bands) {
+        int width = 0;
+        o.out += "  " + swatch(*bands, lvl, g, width);
+        if (!toleranceBand(r) && !r.zeroOhm)
+            o.out += "  " + styled("+ tolerance band", dim, lvl);
+        o.out += '\n';
+    }
+    return o;
+}
+
 } // namespace
 
 Output run(std::span<const std::string_view> args, const Environment &env)
@@ -304,22 +475,35 @@ Output run(std::span<const std::string_view> args, const Environment &env)
     if (opts->positional.empty())
         return {.out = usage(env.prog, env.ascii), .err = {}, .exitCode = 0};
 
+    // Every token a colour: bands. Otherwise the arguments are one marking or
+    // value ("2A 104K" may arrive as two).
     std::vector<Colour> bands;
+    std::optional<std::string_view> notColour;
+    std::optional<std::string_view> ambiguous;
     for (const std::string_view tok : splitTokens(opts->positional)) {
-        if (const auto c = parseColour(tok)) {
+        if (const auto c = parseColour(tok))
             bands.push_back(*c);
-            continue;
-        }
-        if (const auto hint = ambiguousColourHint(tok))
-            return {.out = {}, .err = std::format("{}: '{}' is ambiguous: {}?\n", env.prog, tok, *hint), .exitCode = 2};
-        if (opts->positional.size() == 1)
-            return {.out = {},
-                    .err = std::format("{}: '{}' isn't a colour; printed markings and values aren't "
-                                       "supported yet\n", env.prog, tok),
-                    .exitCode = 2};
-        return {.out = {}, .err = std::format("{}: '{}' isn't a colour (try --help)\n", env.prog, tok), .exitCode = 2};
+        else if (ambiguousColourHint(tok) && !ambiguous)
+            ambiguous = tok;
+        else if (!notColour)
+            notColour = tok;
     }
-    return decodeAndPrint(bands, *opts, env);
+    if (!notColour && !ambiguous)
+        return decodeAndPrint(bands, *opts, env);
+    if (ambiguous && !notColour)
+        return {.out = {},
+                .err = std::format("{}: '{}' is ambiguous: {}?\n", env.prog, *ambiguous,
+                                   ambiguousColourHint(*ambiguous).value_or("")),
+                .exitCode = 2};
+    std::string text;
+    for (const std::string_view a : opts->positional)
+        text += std::format("{}{}", text.empty() ? "" : " ", a);
+    if (!bands.empty() && notColour) {
+        // Mostly colours with a stray word: say which word, not "not a marking".
+        if (!decodeMarking(text, opts->part))
+            return {.out = {}, .err = std::format("{}: '{}' isn't a colour (try --help)\n", env.prog, *notColour), .exitCode = 2};
+    }
+    return markingAndPrint(text, *opts, env);
 }
 
 } // namespace ncc::cli

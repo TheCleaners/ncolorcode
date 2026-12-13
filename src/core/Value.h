@@ -15,7 +15,7 @@
 
 namespace ncc {
 
-enum class Unit : std::uint8_t { Ohm, Henry, Farad };
+enum class Unit : std::uint8_t { Ohm, Henry, Farad, Volt };
 
 struct Value {
     std::int64_t mantissa = 0; // normalised: no trailing zeros (0 => exp10 0)

@@ -96,7 +96,7 @@ TEST_CASE("invalid codes exit 1 with reasons", "[cli]")
     const auto o = runWith({"gold", "gold", "gold", "gold"});
     CHECK(o.exitCode == 1);
     CHECK(o.out.empty());
-    CHECK(contains(o.err, "not a valid colour code"));
+    CHECK(contains(o.err, "not a valid resistor colour code"));
     CHECK(contains(o.err, "gold can't be a digit band (band 1)"));
 
     CHECK(runWith({"red", "red"}).exitCode == 1);
@@ -112,9 +112,65 @@ TEST_CASE("usage errors exit 2", "[cli]")
     CHECK(runWith({"--color=sometimes", "rd"}).exitCode == 2);
     CHECK(runWith({"-t"}).exitCode == 2);
     CHECK(runWith({"red", "banana", "red"}).exitCode == 2);
-    const auto marking = runWith({"472"});
-    CHECK(marking.exitCode == 2);
-    CHECK(contains(marking.err, "aren't supported yet"));
+    const auto junk = runWith({"xyz"});
+    CHECK(junk.exitCode == 2);
+    CHECK(contains(junk.err, "'xyz' isn't a marking or value I can read"));
+    CHECK(contains(runWith({"red", "banana", "red"}).err, "'banana' isn't a colour"));
+    CHECK(runWith({"-b", "6", "4.7k"}).exitCode == 2);
+}
+
+TEST_CASE("printed marking, plain output", "[cli][marking]")
+{
+    const auto o = runWith({"472"});
+    CHECK(o.exitCode == 0);
+    CHECK(o.out ==
+          "4.7 k\u03a9  3-digit resistor code: 47 \u00d7 10\u00b2 \u03a9  E6 \u2713\n"
+          "  also: capacitor 4.7 nF, inductor 4.7 mH, resistor 472 \u03a9 (plain number)\n"
+          "  same value: 4K7, 4701\n"
+          "  bands: yellow violet red (+ tolerance band)\n");
+}
+
+TEST_CASE("EIA-96 marking and capacitor with voltage code", "[cli][marking]")
+{
+    const auto e = runWith({"01C"});
+    CHECK(e.out.starts_with("10 k\u03a9 \u00b11%  EIA-96 code: 01 = 100, C = \u00d7 10\u00b2  E96 \u2713\n"));
+    CHECK(contains(e.out, "bands: brown black orange brown\n"));
+
+    const auto c = runWith({"2A", "104K"});
+    CHECK(c.out.starts_with("100 nF \u00b110% 100 V  3-digit capacitor code"));
+    CHECK_FALSE(contains(c.out, "resistor"));
+}
+
+TEST_CASE("typed value shows its markings and bands", "[cli][marking]")
+{
+    const auto o = runWith({"-b", "5", "4.7k"});
+    CHECK(o.out.starts_with("4.7 k\u03a9  resistor  E6 \u2713\n"));
+    CHECK(contains(o.out, "same value: 4K7, 472, 4701\n"));
+    CHECK(contains(o.out, "bands: yellow violet black brown (+ tolerance band)\n"));
+    CHECK(runWith({"10uH"}).out.starts_with("10 \u00b5H  inductor"));
+}
+
+TEST_CASE("type option filters marking readings", "[cli][marking]")
+{
+    const auto o = runWith({"-t", "c", "472"});
+    CHECK(o.out.starts_with("4.7 nF  3-digit capacitor code"));
+    CHECK_FALSE(contains(o.out, "also:"));
+}
+
+TEST_CASE("MIL-PRF-15305 bands are read as an inductor automatically", "[cli][inductor]")
+{
+    const auto o = runWith({"sr", "bu", "gd", "gy", "sr"});
+    CHECK(o.exitCode == 0);
+    CHECK(o.out.starts_with("6.8 \u00b5H \u00b110%"));
+    CHECK(contains(o.out, "not a valid resistor code, so read as an inductor"));
+    CHECK(contains(o.out, "MIL-PRF-15305"));
+}
+
+TEST_CASE("leading-black resistor loses to a clean inductor reading", "[cli][inductor]")
+{
+    const auto o = runWith({"red", "violet", "brown", "black"});
+    CHECK(o.out.starts_with("270 \u00b5H \u00b120%"));
+    CHECK(contains(o.out, "as a resistor it would start with a black (0) digit"));
 }
 
 TEST_CASE("help and version", "[cli]")
