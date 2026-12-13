@@ -19,6 +19,21 @@ namespace ncc::cli {
 
 namespace {
 
+Output ok(std::string out)
+{
+    Output o;
+    o.out = std::move(out);
+    return o;
+}
+
+Output fail(std::string err, int code)
+{
+    Output o;
+    o.err = std::move(err);
+    o.exitCode = code;
+    return o;
+}
+
 using term::Level;
 using term::Style;
 using term::styled;
@@ -43,6 +58,7 @@ struct Options {
     int                           bandCount = 4; // value → bands: 4 if the value allows, else 5
     bool                          help = false;
     bool                          version = false;
+    bool                          interactive = false;
     std::vector<std::string_view> positional;
 };
 
@@ -86,6 +102,8 @@ std::expected<Options, std::string> parseArgs(std::span<const std::string_view> 
             o.help = true;
         } else if (a == "-V" || a == "--version") {
             o.version = true;
+        } else if (a == "-i" || a == "--interactive") {
+            o.interactive = true;
         } else if (a == "--color" || a.starts_with("--color=")) {
             const auto v = valueOf("--color");
             if (!v)
@@ -139,7 +157,8 @@ std::string usage(std::string_view prog, bool ascii)
     const Glyphs g = glyphs(ascii);
     const FormatOptions fo{.ascii = ascii};
     std::string s;
-    s += std::format("Usage: {} [OPTIONS] BAND...\n", prog);
+    s += std::format("Usage: {}                     open the interactive app (on a terminal)\n", prog);
+    s += std::format("       {} [OPTIONS] BAND...\n", prog);
     s += std::format("       {} [OPTIONS] MARKING|VALUE\n", prog);
     s += "Decode electronic component colour bands and printed markings.\n\n";
     s += std::format("  {} yellow violet red gold      {} {} {}\n", prog, g.arrow,
@@ -152,14 +171,14 @@ std::string usage(std::string_view prog, bool ascii)
     s += "Options:\n"
          "  -t, --type r|l|c   part type: resistor, inductor, capacitor (default: auto)\n"
          "  -b, --bands 4|5    bands to show for a value (default: 4 when it fits)\n"
+         "  -i, --interactive  open the interactive app with the arguments filled in\n"
          "      --color=WHEN   auto (default), always or never; NO_COLOR is honoured\n"
          "  -h, --help         show this help\n"
          "  -V, --version      show the version\n\n"
          "Colours: black brown red orange yellow green blue violet grey white\n"
          "         gold silver pink none\n"
          "     or: BK BN RD OG YE GN BU VT GY WH GD SR PK\n\n"
-         "Exit status: 0 decoded, 1 not a valid code, 2 usage error.\n"
-         "The interactive TUI is still being built.\n";
+         "Exit status: 0 decoded, 1 not a valid code, 2 usage error.\n";
     return s;
 }
 
@@ -259,7 +278,7 @@ Output decodeAndPrint(std::span<const Colour> bands, const Options &opt, const E
         }
     }
     if (!decoded)
-        return {.out = {}, .err = std::format("{}: {}\n", env.prog, decoded.error()), .exitCode = 1};
+        return fail(std::format("{}: {}\n", env.prog, decoded.error()), 1);
 
     const BandDecode &d = *decoded;
     const BandReading *best = d.best();
@@ -270,7 +289,7 @@ Output decodeAndPrint(std::span<const Colour> bands, const Options &opt, const E
         for (const BandCandidate &c : d.candidates)
             err += std::format("  {}: {} (band {})\n", candidateLabel(c, only),
                                c.reading.error().message, c.reading.error().band + 1);
-        return {.out = {}, .err = std::move(err), .exitCode = 1};
+        return fail(std::move(err), 1);
     }
 
     const Level lvl = env.levelFor(opt.color);
@@ -379,7 +398,7 @@ Output markingAndPrint(std::string_view text, const Options &opt, const Environm
     const FormatOptions fo{.ascii = env.ascii};
     const auto decoded = decodeMarking(text, opt.part, fo);
     if (!decoded)
-        return {.out = {}, .err = std::format("{}: {} (try --help)\n", env.prog, decoded.error()), .exitCode = 2};
+        return fail(std::format("{}: {} (try --help)\n", env.prog, decoded.error()), 2);
 
     const Level lvl = env.levelFor(opt.color);
     const Glyphs g = glyphs(env.ascii);
@@ -416,7 +435,7 @@ Output markingAndPrint(std::string_view text, const Options &opt, const Environm
         const auto marks = markingsFor(r.value, r.part);
         std::string same;
         for (const std::string &m : marks) {
-            if (m != text)
+            if (!isSameMarking(text, m))
                 same += std::format("{}{}", same.empty() ? "" : ", ", m);
         }
         if (!same.empty())
@@ -467,13 +486,19 @@ Output run(std::span<const std::string_view> args, const Environment &env)
 {
     const auto opts = parseArgs(args);
     if (!opts)
-        return {.out = {}, .err = std::format("{}: {} (try --help)\n", env.prog, opts.error()), .exitCode = 2};
+        return fail(std::format("{}: {} (try --help)\n", env.prog, opts.error()), 2);
     if (opts->help)
-        return {.out = usage(env.prog, env.ascii), .err = {}, .exitCode = 0};
+        return ok(usage(env.prog, env.ascii));
     if (opts->version)
-        return {.out = std::format("ncolorcode {}\n", version()), .err = {}, .exitCode = 0};
+        return ok(std::format("ncolorcode {}\n", version()));
+    if (opts->positional.empty() && (opts->interactive || env.interactive)) {
+        Output o;
+        o.tui = ui::Launch{.bands = {}, .marking = {}, .part = opts->part};
+        o.color = opts->color;
+        return o;
+    }
     if (opts->positional.empty())
-        return {.out = usage(env.prog, env.ascii), .err = {}, .exitCode = 0};
+        return ok(usage(env.prog, env.ascii));
 
     // Every token a colour: bands. Otherwise the arguments are one marking or
     // value ("2A 104K" may arrive as two).
@@ -488,20 +513,26 @@ Output run(std::span<const std::string_view> args, const Environment &env)
         else if (!notColour)
             notColour = tok;
     }
-    if (!notColour && !ambiguous)
-        return decodeAndPrint(bands, *opts, env);
-    if (ambiguous && !notColour)
-        return {.out = {},
-                .err = std::format("{}: '{}' is ambiguous: {}?\n", env.prog, *ambiguous,
-                                   ambiguousColourHint(*ambiguous).value_or("")),
-                .exitCode = 2};
     std::string text;
     for (const std::string_view a : opts->positional)
         text += std::format("{}{}", text.empty() ? "" : " ", a);
+    if (opts->interactive && !ambiguous) {
+        Output o;
+        o.tui = ui::Launch{.bands = notColour ? std::vector<Colour>{} : bands,
+                           .marking = notColour ? text : std::string{},
+                           .part = opts->part};
+        o.color = opts->color;
+        return o;
+    }
+    if (!notColour && !ambiguous)
+        return decodeAndPrint(bands, *opts, env);
+    if (ambiguous && !notColour)
+        return fail(std::format("{}: '{}' is ambiguous: {}?\n", env.prog, *ambiguous,
+                                   ambiguousColourHint(*ambiguous).value_or("")), 2);
     if (!bands.empty() && notColour) {
         // Mostly colours with a stray word: say which word, not "not a marking".
         if (!decodeMarking(text, opts->part))
-            return {.out = {}, .err = std::format("{}: '{}' isn't a colour (try --help)\n", env.prog, *notColour), .exitCode = 2};
+            return fail(std::format("{}: '{}' isn't a colour (try --help)\n", env.prog, *notColour), 2);
     }
     return markingAndPrint(text, *opts, env);
 }

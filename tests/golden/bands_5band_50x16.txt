@@ -1,0 +1,46 @@
+50x16
+ ncolorcode   [ Bands ]   Marking       truecolor |
+──────────────────────────────────────────────────|
+  Part  [R]  L   C             Bands 3 4 [5] 6 1  |
+                                                  |
+    1st digit      BN  brown   1                  |
+    2nd digit      BK  black   0                  |
+    3rd digit      RD  red     2                  |
+    multiplier     RD  red     ×100               |
+  ▸ tolerance      BN  brown   ±1%                |
+                                                  |
+  10.2 kΩ ±1%   10.098 kΩ … 10.302 kΩ      E96 ✓  |
+  reversed: 122 Ω ±1%, less likely                |
+  also marked: 10K2 · 1022 · 02C                  |
+                                                  |
+                                                  |
+ ←→ band · ↑↓ colour · 0-9 g s n p set · ⏎ palet… |
+
+aaaaaaaaaaaabbcccccccccbdddddddddddbbbbbbbbbbbbbbb
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+..ffffffggg....................ffffff....ggg......
+..................................................
+..g.fffffffffffff.hhhh............................
+..g.fffffffffffff.iiii............................
+..g.fffffffffffff.jjjj............................
+..g.fffffffffffff.jjjj............................
+..g.ccccccccccccc.hhhh............................
+..................................................
+..ggggggggggg..............................kkkkk..
+..ffffffffffffffffffffffffffffffff................
+..................................................
+..................................................
+..................................................
+.ffffffffffffffffffffffffffffffffffffffffffffffff.
+
+a fg #ffffff bg #2b2f3a bold
+b fg #d8dde6 bg #2b2f3a
+c fg #1b1b1b bg #f0c46c bold
+d fg #aab0bc bg #2b2f3a
+e fg #5a6070 bg -
+f fg #8a8f98 bg -
+g fg #f0c46c bg - bold
+h fg #ffffff bg #7b3f14 bold
+i fg #ffffff bg #1c1c1c bold
+j fg #ffffff bg #d0262d bold
+k fg #5fd38d bg - bold

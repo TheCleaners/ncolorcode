@@ -1,6 +1,8 @@
 # ncolorcode UX design
 
-Status: **agreed v1 spec** (2026-12-13). Nothing here is implemented yet.
+Status: **agreed v1 spec** (2026-12-13). The CLI (§4) and the keyboard TUI
+(§2.1, §2.2, §5–§7) are implemented. Not yet: mouse support, `--json`, and
+capacitor colour codes.
 The code follows this document, not the other way round; when behaviour
 changes, update this document in the same commit. Decisions on the open
 questions are recorded in §9.
@@ -77,7 +79,8 @@ colours; here they are labelled.
 - **Part selector:** uppercase `R` / `L` / `C` pick resistor, inductor or
   capacitor (lowercase `l` is navigation). The choice is remembered.
 - **Band count:** starts at the last one used (4 on first run). `b` cycles
-  3 → 4 → 5 → 6.
+  3 → 4 → 5 → 6 → 1 for resistors (1 is the single black zero-ohm band) and
+  3 → 4 → 5 for inductors. Changing the part keeps the count if it's valid.
 - **Body colour:** the drawn body is beige for 3- and 4-band parts (carbon
   film look) and blue for 5- and 6-band parts (metal film). It's purely a
   visual cue and never carries information that isn't also in text.
@@ -93,8 +96,10 @@ colours; here they are labelled.
     silver 10%, none 20%). Gold in the first or second value band is the
     decimal point (`gold yellow violet` = 0.47 µH, `red gold red` = 2.2 µH);
     otherwise it's digit, digit, multiplier (black … orange).
-  The palette for each slot follows the scheme. Manufacturer variants (ES24's
-  `d1.d2` reading, for instance) are only mentioned in a note.
+  The palette for each slot follows the scheme. On a 4-band inductor the
+  first slot also offers silver; choosing it switches the slots to the MIL
+  layout. Manufacturer variants (ES24's `d1.d2` reading, for instance) are
+  only mentioned in a note.
 - The result updates live on every keystroke. Incomplete band sets show what
   is still missing ("needs a multiplier band") instead of an error.
 
@@ -277,8 +282,22 @@ through its colours, click a tab, the part type or the band count. It uses SGR
 mouse reporting (mode 1006), and every mouse action has a keyboard
 equivalent.
 
-Settings saved between runs in `$XDG_CONFIG_HOME/ncolorcode/config`: theme,
-last screen, band count, part type. Nothing else.
+**Marking field editing:** `←` `→` `Home` `End`, `Backspace`, `Delete`,
+`Ctrl-A` / `Ctrl-E` (start / end), `Ctrl-U` / `Ctrl-K` (delete to start / end),
+`Ctrl-B` / `Ctrl-F` (back / forward).
+
+**Escape key:** a lone ESC byte is only the Escape key if nothing follows it
+within 30 ms; otherwise it starts a key sequence. Typing Esc and then a letter
+very fast reads as Alt + that letter, which is what terminals send for it.
+
+**Start-up:** `nco` with no arguments on a terminal opens the TUI. `nco -i
+ARGS…` opens it pre-filled: colours go to Bands, anything else to Marking.
+Pre-fills win over the saved screen and band count.
+
+Settings saved between runs in `$XDG_CONFIG_HOME/ncolorcode/config` (or
+`~/.config/ncolorcode/config`): theme, last screen, part type, band count.
+Nothing else. The file is `key = value` lines, rewritten on exit; unknown or
+invalid lines are ignored.
 
 ## 6. Colour levels
 
@@ -314,6 +333,14 @@ The architecture follows from the testing plan:
 - **Terminal output:** only the thin layer that writes the grid to the real
   terminal is untested by the above. A pseudo-terminal smoke test covers its
   setup and restore.
+
+As built: the reducer tests are `tests/test_ui_state.cpp`; the goldens are
+`tests/golden/*.txt`, produced by `tests/test_ui_view.cpp` (rerun with
+`NCOLORCODE_UPDATE_GOLDEN=1` after an intended change and review the diff).
+`tests/test_tty.cpp` runs the real binary in a pty. It checks the alternate
+screen and cursor are restored after Ctrl-C and SIGTERM, plus OSC 52 copy,
+redraw on resize, the lone-Esc timeout and the saved settings. A small screen
+emulator lets it check what is visible, not just which bytes were sent.
 
 ## 9. Decisions
 

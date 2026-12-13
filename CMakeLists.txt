@@ -59,7 +59,14 @@ target_link_libraries(ncolorcode_core PRIVATE ncolorcode_warnings)
 # --- app: terminal styling, palette and the CLI (pure: strings in, strings out)
 add_library(ncolorcode_app STATIC
     src/cli/Cli.cpp
-    src/term/Colour.cpp)
+    src/term/Colour.cpp
+    src/term/Grid.cpp
+    src/term/Keys.cpp
+    src/term/Terminal.cpp
+    src/ui/App.cpp
+    src/ui/Results.cpp
+    src/ui/State.cpp
+    src/ui/View.cpp)
 target_link_libraries(ncolorcode_app
     PUBLIC ncolorcode_core
     PRIVATE ncolorcode_warnings)

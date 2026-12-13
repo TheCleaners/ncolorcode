@@ -41,13 +41,23 @@ int run(std::span<char *> argv)
 
     const ncc::term::EnvLookup env = ncc::term::processEnv();
     const bool tty = ::isatty(STDOUT_FILENO) == 1;
+    const bool ascii = !utf8Locale();
     const ncc::cli::Environment cliEnv{
         .prog = prog,
-        .ascii = !utf8Locale(),
+        .ascii = ascii,
+        .interactive = tty && ::isatty(STDIN_FILENO) == 1,
         .levelFor = [&](ncc::term::ColorMode mode) { return ncc::term::detectLevel(mode, tty, env); },
     };
 
     const ncc::cli::Output o = ncc::cli::run(args, cliEnv);
+    if (o.tui) {
+        const ncc::ui::AppEnv appEnv{
+            .level = ncc::term::detectLevel(o.color, tty, env),
+            .ascii = ascii,
+            .config = ncc::ui::configPath(env),
+        };
+        return ncc::ui::run(*o.tui, appEnv);
+    }
     write(stdout, o.out);
     write(stderr, o.err);
     return o.exitCode;

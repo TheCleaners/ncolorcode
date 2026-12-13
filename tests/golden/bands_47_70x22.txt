@@ -1,0 +1,60 @@
+70x22
+ ncolorcode   [ Bands ]   Marking                           truecolor |
+──────────────────────────────────────────────────────────────────────|
+  Part  [R]  L   C                                 Bands 3 [4] 5 6 1  |
+                                                                      |
+   ━━  YE   VT   --     --  ━━                                        |
+                                                                      |
+    1st digit      YE  yellow  4                                      |
+    2nd digit      VT  violet  7                                      |
+  ▸ multiplier    -- empty                                            |
+    tolerance     -- empty                                            |
+                                                                      |
+  ╭────────────────────────────────────────────────────────────────╮  |
+  │ needs the multiplier and tolerance bands                       │  |
+  │                                                                │  |
+  │                                                                │  |
+  │                                                                │  |
+  │                                                                │  |
+  │                                                                │  |
+  │                                                                │  |
+  │                                                                │  |
+  ╰────────────────────────────────────────────────────────────────╯  |
+ ←→ band · ↑↓ colour · 0-9 g s n p set · ⏎ palette · y copy · ? help… |
+
+aaaaaaaaaaaabbcccccccccbdddddddddddbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+..ffffffggg........................................ffffff..ggg........
+......................................................................
+...hhijjjjikkkkilllliiimmmmihh........................................
+......................................................................
+..g.fffffffffffff.jjjj................................................
+..g.fffffffffffff.kkkk................................................
+..g.ccccccccccccc.ffffffff............................................
+..g.fffffffffffff.ffffffff............................................
+......................................................................
+..eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee..
+..e.ffffffffffffffffffffffffffffffffffffffff.......................e..
+..e................................................................e..
+..e................................................................e..
+..e................................................................e..
+..e................................................................e..
+..e................................................................e..
+..e................................................................e..
+..e................................................................e..
+..eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee..
+.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.
+
+a fg #ffffff bg #2b2f3a bold
+b fg #d8dde6 bg #2b2f3a
+c fg #1b1b1b bg #f0c46c bold
+d fg #aab0bc bg #2b2f3a
+e fg #5a6070 bg -
+f fg #8a8f98 bg -
+g fg #f0c46c bg - bold
+h fg #9a9a9a bg -
+i fg - bg #d9c296
+j fg #000000 bg #f5d000 bold
+k fg #ffffff bg #8a3fd1 bold
+l fg #555555 bg #d9c296 underline
+m fg #555555 bg #d9c296

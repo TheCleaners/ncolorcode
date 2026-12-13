@@ -43,14 +43,23 @@ a `debian:testing` container. Warnings are errors in every preset except
 
 ```
 src/core/    pure logic: colour table, exact values, E-series, decoders  (lib ncolorcode_core)
-src/term/    colour-level detection, SGR generation; pure, no I/O     (lib ncolorcode_app)
-src/ui/      palette (band/body RGB); later the TUI state, view, renderer
-src/cli/     Cli.cpp: args → {stdout, stderr, exit code}, pure        (lib ncolorcode_app)
+src/term/    Colour (levels, SGR), Keys (byte → key decoder), Grid (cell grid,
+             diff → escape sequences, snapshots): all pure.
+             Terminal: raw mode, alt screen, poll, signals — the only tty code
+src/ui/      State (State + Key → State), Results (what the card says),
+             View (State → Grid, layout tiers, themes), App (event loop)
+src/cli/     Cli.cpp: args → {stdout, stderr, exit code, or "open the TUI"}, pure
              main.cpp: the only place that touches the process (env, tty, locale, stdio)
-tests/       Catch2 tests, one file per module; CLI tested through cli::run
+tests/       Catch2 tests, one file per module; CLI tested through cli::run;
+             TUI through update() and golden grids (tests/golden/); test_tty runs
+             the binary in a pty
 ```
 
 Keep I/O at the edges: anything that can be a pure function (decoding,
 formatting, styling, the CLI itself) is one, and is tested directly. Catch2
 test names must not start with `-` (CTest passes the name to the binary as an
 argument).
+
+Golden snapshots: after an intended change to the TUI's look, regenerate with
+`NCOLORCODE_UPDATE_GOLDEN=1 ./build/debug/tests/ncolorcode_tests '[golden]'`
+and review the `tests/golden/` diff in the same commit.

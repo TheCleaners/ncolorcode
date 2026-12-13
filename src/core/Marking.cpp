@@ -650,6 +650,21 @@ std::vector<std::string> markingsFor(Value v, Part part)
     return unique;
 }
 
+bool isSameMarking(std::string_view typed, std::string_view marking)
+{
+    std::string t;
+    for (const char c : typed) {
+        if (c != ' ')
+            t += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    }
+    std::string m;
+    for (const char c : marking)
+        m += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    if (t == m)
+        return true;
+    return t.size() == m.size() + 1 && t.starts_with(m) && std::isalpha(static_cast<unsigned char>(t.back())) != 0;
+}
+
 std::optional<std::vector<Colour>>
 bandsFor(Value v, Part part, int bandCount, std::optional<Colour> tolerance)
 {

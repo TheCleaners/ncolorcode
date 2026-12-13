@@ -13,8 +13,9 @@ for basic terminals) and to be quick to use from the keyboard.
 Installs as `ncolorcode`, with the short alias `nco`.
 
 > **Status: early development.** The command line decodes colour bands
-> (resistors and inductors), printed markings and values. The interactive TUI
-> is next; see [`docs/ux.md`](docs/ux.md) for the design.
+> (resistors and inductors), printed markings and values, and `nco` on its own
+> opens the interactive TUI (keyboard only so far; mouse support is next).
+> See [`docs/ux.md`](docs/ux.md) for the design.
 
 ```console
 $ nco yellow violet red gold

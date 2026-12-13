@@ -1,0 +1,60 @@
+80x24
+ ncolorcode     Bands   [ Marking ]                                   truecolor |
+────────────────────────────────────────────────────────────────────────────────|
+  Marking ▸                                                         part: auto  |
+                                                                                |
+  ╭──────────────────────────────────────────────────────────────────────────╮  |
+  │ type a marking (472, 4K7, 01C, 104J) or a value (4.7k, 10uH)             │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  ╰──────────────────────────────────────────────────────────────────────────╯  |
+                                                                                |
+  Examples: 472  4702  01C  4K7  R47  104J  2A104K  4.7k  10uH  100nF           |
+ ⏎ to Bands · Esc clear · Tab Bands · ^Y copy · F1 help · F3 part · ^C quit     |
+
+aaaaaaaaaaaabbcccccccccbdddddddddddbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+..ffffffffgghiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii....ffffffffff..
+................................................................................
+..eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee..
+..e.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.............e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee..
+................................................................................
+..fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff...........
+.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.....
+
+a fg #ffffff bg #2b2f3a bold
+b fg #d8dde6 bg #2b2f3a
+c fg #aab0bc bg #2b2f3a
+d fg #1b1b1b bg #f0c46c bold
+e fg #5a6070 bg -
+f fg #8a8f98 bg -
+g fg #f0c46c bg - bold
+h fg #1b1b1b bg #f0c46c
+i fg - bg #30343e bold

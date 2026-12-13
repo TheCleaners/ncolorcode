@@ -1,0 +1,41 @@
+48x14
+ ncolorcode     Bands   [ Marking ]   truecolor |
+────────────────────────────────────────────────|
+  Marking ▸ 01C                     part: auto  |
+                                                |
+  10 kΩ ±1%   9.9 kΩ … 10.1 kΩ           E96 ✓  |
+  resistor EIA-96 code: 01 = 100, C = × 10²     |
+  same value: 10K · 103 · 1002                  |
+                                                |
+                                                |
+                                                |
+                                                |
+                                                |
+                                                |
+ ⏎ to Bands · Esc clear · Tab Bands · ^Y copy … |
+
+aaaaaaaaaaaabbcccccccccbdddddddddddbbbbbbbbbbbbb
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+..ffffffffgghhhihhhhhhhhhhhhhhhh....ffffffffff..
+................................................
+..ggggggggg..............................jjjjj..
+................................................
+................................................
+................................................
+................................................
+................................................
+................................................
+................................................
+................................................
+.ffffffffffffffffffffffffffffffffffffffffffffff.
+
+a fg #ffffff bg #2b2f3a bold
+b fg #d8dde6 bg #2b2f3a
+c fg #aab0bc bg #2b2f3a
+d fg #1b1b1b bg #f0c46c bold
+e fg #5a6070 bg -
+f fg #8a8f98 bg -
+g fg #f0c46c bg - bold
+h fg - bg #30343e bold
+i fg #1b1b1b bg #f0c46c
+j fg #5fd38d bg - bold

@@ -191,3 +191,30 @@ TEST_CASE("styled output paints bands but keeps the codes", "[cli]")
     // --color=never always wins.
     CHECK_FALSE(contains(runWith({"--color=never", "ye", "vt", "rd", "gd"}, term::Level::TrueColor).out, "\x1b["));
 }
+
+TEST_CASE("interactive option asks for the TUI with pre-fills", "[cli][tui]")
+{
+    const auto bands = runWith({"-i", "ye", "vt", "rd", "gd"});
+    REQUIRE(bands.tui);
+    CHECK(bands.tui->bands.size() == 4);
+    CHECK(bands.tui->marking.empty());
+    CHECK(bands.out.empty());
+
+    const auto marking = runWith({"--interactive", "-t", "c", "2A", "104K"});
+    REQUIRE(marking.tui);
+    CHECK(marking.tui->marking == "2A 104K");
+    CHECK(marking.tui->part == Part::Capacitor);
+
+    const auto bare = runWith({"-i"});
+    REQUIRE(bare.tui);
+    CHECK(bare.tui->bands.empty());
+
+    // Without -i and without a terminal, no arguments still prints usage.
+    CHECK_FALSE(runWith({}).tui);
+}
+
+TEST_CASE("same value list doesn't repeat the input", "[cli][marking]")
+{
+    const auto o = runWith({"4K7J"});
+    CHECK(contains(o.out, "same value: 472, 4701\n"));
+}

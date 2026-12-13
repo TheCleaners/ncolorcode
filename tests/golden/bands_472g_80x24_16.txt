@@ -1,0 +1,71 @@
+80x24
+ ncolorcode   [ Bands ]   Marking                                            16 |
+────────────────────────────────────────────────────────────────────────────────|
+  Part  [R]esistor (L)Inductor (C)apacitor                   Bands 3 [4] 5 6 1  |
+                                                                                |
+                             ▐                    ▌                             |
+               ━━━━━━━━━━━━━━   YE  VT  RD    GD   ━━━━━━━━━━━━━━               |
+                             ▐                    ▌                             |
+                                YE  VT  RD    GD                                |
+                                                                                |
+  ┌─ 1st digit ─────┐┌─ 2nd digit ─────┐┌─ multiplier ────┐┌─ tolerance ─────┐  |
+  │ ██ yellow 4     ││ ██ violet 7     ││ ██ red ×100     ││ ██ gold ±5%     │  |
+  └─────────────────┘└─────────────────┘└─────────────────┘└─────────────────┘  |
+                                                                                |
+  ╭──────────────────────────────────────────────────────────────────────────╮  |
+  │ 4.7 kΩ ±5%   4.465 kΩ … 4.935 kΩ                                   E24 ✓ │  |
+  │ reversed: not valid (gold can't be a digit band)                         │  |
+  │ also marked: 4K7 · 472 · 4701                                            │  |
+  │ as an inductor: 4.7 mH                                                   │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  ╰──────────────────────────────────────────────────────────────────────────╯  |
+ ←→ band · ↑↓ colour · 0-9 g s n p set · ⏎ palette · y copy · ? help · q quit   |
+
+aaaaaaaaaaaabbcccccccccbdddddddddddbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+..ffffffgggggggggg...........................................ffffff..ggg........
+................................................................................
+.............................hiijjiikkiilliiiimmiih.............................
+...............nnnnnnnnnnnnnniiijjiikkiilliiiimmiiinnnnnnnnnnnnnn...............
+.............................hiijjiikkiilliiiimmiih.............................
+................................oo..oo..oo....cc................................
+................................................................................
+..eefffffffffffeeeeeeeefffffffffffeeeeeeeeffffffffffffeeeeeggcccccccccccgggggg..
+..e.pp..............ee.qq..............ee.rr..............eg.ss..............g..
+..eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeggggggggggggggggggg..
+................................................................................
+..eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee..
+..e.gggggggggg.........................................................ttttt.e..
+..e.ffffffffffffffffffffffffffffffffffffffffffffffff.........................e..
+..e..........................................................................e..
+..e.ffffffffffffffffffffff...................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..e..........................................................................e..
+..eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee..
+.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff...
+
+a fg #ffffff bg #2b2f3a bold
+b fg #d8dde6 bg #2b2f3a
+c fg #1b1b1b bg #f0c46c bold
+d fg #aab0bc bg #2b2f3a
+e fg #5a6070 bg -
+f fg #8a8f98 bg -
+g fg #f0c46c bg - bold
+h fg #d9c296 bg -
+i fg - bg #d9c296
+j fg #000000 bg #f5d000 bold
+k fg #ffffff bg #8a3fd1 bold
+l fg #ffffff bg #d0262d bold
+m fg #000000 bg #c9a23f bold
+n fg #9a9a9a bg -
+o fg - bg - bold
+p fg #f5d000 bg -
+q fg #8a3fd1 bg -
+r fg #d0262d bg -
+s fg #c9a23f bg -
+t fg #5fd38d bg - bold

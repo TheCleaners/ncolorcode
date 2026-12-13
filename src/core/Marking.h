@@ -59,6 +59,11 @@ decodeMarking(std::string_view text, std::optional<Part> part = std::nullopt,
 // 10 kΩ → {"10K", "103", "1002", "01C"}; 100 nF → {"100n", "104"}.
 [[nodiscard]] std::vector<std::string> markingsFor(Value v, Part part);
 
+// Is `marking` just what the user typed (ignoring case, spaces and a
+// trailing tolerance letter)? Used to keep "same value:" lists from
+// repeating the input: "4K7J" already is "4K7".
+[[nodiscard]] bool isSameMarking(std::string_view typed, std::string_view marking);
+
 // The colour bands for a value: 4-band (2 digits) when the value allows it
 // and `bandCount` is 4, else 5-band (3 digits). The tolerance band is added
 // when `tolerance` names a colour; nullopt if the value can't be banded.

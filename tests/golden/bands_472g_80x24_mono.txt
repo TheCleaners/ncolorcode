@@ -1,0 +1,56 @@
+80x24
+ ncolorcode   [ Bands ]   Marking                                          mono |
+────────────────────────────────────────────────────────────────────────────────|
+  Part  [R]esistor (L)Inductor (C)apacitor                   Bands 3 [4] 5 6 1  |
+                                                                                |
+                             ░░░  ░░  ░░  ░░░░  ░░░                             |
+               ━━━━━━━━━━━━━━░░░YE░░VT░░RD░░░░GD░░░━━━━━━━━━━━━━━               |
+                             ░░░  ░░  ░░  ░░░░  ░░░                             |
+                                YE  VT  RD    GD                                |
+                                                                                |
+  ┌─ 1st digit ─────┐┌─ 2nd digit ─────┐┌─ multiplier ────┐┌─ tolerance ─────┐  |
+  │ YE yellow 4     ││ VT violet 7     ││ RD red ×100     ││ GD gold ±5%     │  |
+  └─────────────────┘└─────────────────┘└─────────────────┘└─────────────────┘  |
+                                                                                |
+  ╭──────────────────────────────────────────────────────────────────────────╮  |
+  │ 4.7 kΩ ±5%   4.465 kΩ … 4.935 kΩ                                   E24 ✓ │  |
+  │ reversed: not valid (gold can't be a digit band)                         │  |
+  │ also marked: 4K7 · 472 · 4701                                            │  |
+  │ as an inductor: 4.7 mH                                                   │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  │                                                                          │  |
+  ╰──────────────────────────────────────────────────────────────────────────╯  |
+ ←→ band · ↑↓ colour · 0-9 g s n p set · ⏎ palette · y copy · ? help · q quit   |
+
+aaaaaaaaaaaabbcccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+..ddddddeeeeeeeeee...........................................dddddd..eee........
+................................................................................
+.............................dddaaddaaddaaddddaaddd.............................
+...............dddddddddddddddddaaddaaddaaddddaaddddddddddddddddd...............
+.............................dddaaddaaddaaddddaaddd.............................
+................................ee..ee..ee....aa................................
+................................................................................
+..dddddddddddddddddddddddddddddddddddddddddddddddddddddddddeeaaaaaaaaaaaeeeeee..
+..d.aa..............dd.aa..............dd.aa..............de.aa..............e..
+..dddddddddddddddddddddddddddddddddddddddddddddddddddddddddeeeeeeeeeeeeeeeeeee..
+................................................................................
+..dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd..
+..d.eeeeeeeeee.........................................................eeeee.d..
+..d.dddddddddddddddddddddddddddddddddddddddddddddddd.........................d..
+..d..........................................................................d..
+..d.dddddddddddddddddddddd...................................................d..
+..d..........................................................................d..
+..d..........................................................................d..
+..d..........................................................................d..
+..d..........................................................................d..
+..dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd..
+.dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd...
+
+a fg - bg - bold reverse
+b fg - bg - reverse
+c fg - bg - bold underline
+d fg - bg - dim
+e fg - bg - bold
