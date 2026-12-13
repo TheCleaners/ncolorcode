@@ -47,3 +47,41 @@ jobs:
       - name: Test
         if: matrix.preset != 'tidy'
         run: ctest --preset ${{ matrix.preset }}
+
+  deb:
+    name: debian package
+    runs-on: ubuntu-latest
+    container:
+      image: debian:testing
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install packaging tools and build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates build-essential devscripts equivs lintian
+          mk-build-deps --install --remove \
+            --tool 'apt-get -y --no-install-recommends' debian/control
+
+      - name: Build
+        run: dpkg-buildpackage -us -uc -b
+
+      - name: Lintian
+        # initial-upload-closes-no-bugs only matters for an upload to Debian.
+        run: lintian --fail-on error,warning --suppress-tags initial-upload-closes-no-bugs ../ncolorcode_*.changes
+
+      - name: Install and smoke-test
+        run: |
+          apt-get install -y ../ncolorcode_*_amd64.deb
+          nco yellow violet red gold
+          nco --json 4K7 | grep -q '"value": 4700'
+          dpkg-deb -c ../ncolorcode_*_amd64.deb | grep -q 'man1/ncolorcode.1.gz'
+
+      - name: Collect
+        run: mkdir dist && cp ../ncolorcode_*.deb dist/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ncolorcode-deb
+          path: dist/*.deb

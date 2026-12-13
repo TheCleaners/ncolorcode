@@ -1,0 +1,33 @@
+Source: ncolorcode
+Section: electronics
+Priority: optional
+Maintainer: ebenali <54529923+ebenali@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake (>= 3.25),
+               ninja-build,
+               g++ (>= 4:14),
+               catch2 (>= 3) <!nocheck>,
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/TheCleaners/ncolorcode
+Vcs-Browser: https://github.com/TheCleaners/ncolorcode
+Vcs-Git: https://github.com/TheCleaners/ncolorcode.git
+
+Package: ncolorcode
+Architecture: any
+Depends: ${misc:Depends},
+         ${shlibs:Depends},
+Description: terminal decoder for component colour bands and markings
+ ncolorcode (also installed as nco) decodes resistor and inductor colour
+ bands, printed resistor, capacitor and inductor codes, and typed values.
+ .
+ Resistors: 3 to 6 bands per IEC 60062. Inductors: the EIA code and
+ MIL-PRF-15305. Markings: 3- and 4-digit codes, EIA-96, letter codes
+ such as 4K7 and 4n7, and capacitor codes with tolerance and voltage
+ letters. Each reading gives the tolerance range and the E-series check,
+ reads the bands in either direction, and lists other markings and the
+ colour bands for the same value.
+ .
+ With no arguments it opens an interactive full-screen app driven by keys
+ or mouse, in true colour, 256 or 16 colours, or none. With arguments it
+ prints one reading, optionally as JSON.

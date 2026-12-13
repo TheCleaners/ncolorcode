@@ -76,6 +76,9 @@ target_link_libraries(ncolorcode_app
 add_executable(ncolorcode src/cli/main.cpp)
 target_link_libraries(ncolorcode PRIVATE ncolorcode_app ncolorcode_warnings)
 install(TARGETS ncolorcode RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+# No nco.1 link: Debian's netCDF "nco" package owns man1/nco.1. The page's
+# NAME line lists nco, so man-db still finds it as "man nco".
+install(FILES docs/ncolorcode.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
 
 if(NCOLORCODE_INSTALL_ALIAS)
     # Short alias. A relative symlink, so it survives DESTDIR staging and relocation.

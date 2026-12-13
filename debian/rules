@@ -1,0 +1,13 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@ --buildsystem=cmake+ninja
+
+# Tests are built unless DEB_BUILD_OPTIONS has nocheck (then Catch2 isn't
+# installed either: it's a <!nocheck> build dependency).
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		-DNCOLORCODE_INSTALL_ALIAS=ON \
+		-DNCOLORCODE_BUILD_TESTS=$(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),OFF,ON)

@@ -37,7 +37,6 @@ In a colour terminal the bands are drawn in their real colours (true colour,
 - Resistor colour bands: 3, 4, 5 and 6 bands (tolerance, temperature coefficient,
   min/max range).
 - Inductor colour bands: the EIA code and MIL-PRF-15305 (wide silver band).
-- Capacitor colour codes.
 - Printed and SMD markings: 3/4-digit and EIA-96 resistor codes, `4K7`-style
   codes, ceramic and film capacitor codes with tolerance and voltage letters,
   and SMD inductor codes.
@@ -47,6 +46,8 @@ In a colour terminal the bands are drawn in their real colours (true colour,
   the interactive TUI.
 
 **Later**
+- Capacitor colour codes (mostly on older parts; published charts disagree,
+  so they wait for primary sources; see docs/ux.md §9).
 - Colour-code reference tables: ribbon cable, Ethernet T568A/B, mains wiring by
   region, thermocouples, blade fuses, fibre.
 - Calculators: series/parallel combinations for a target value, voltage dividers.
@@ -92,6 +93,22 @@ cmake --preset debug && cmake --build --preset debug && ctest --preset debug
 Build output goes to `build/<preset>/`. Install with
 `cmake --install build/release --prefix /usr/local`. Pass
 `-DNCOLORCODE_INSTALL_ALIAS=OFF` to skip installing the `nco` symlink.
+
+### Debian package
+
+`debian/` builds a `.deb` (with the man page and the `nco` alias). CI builds
+it on every push and keeps it as a download on the run's page.
+
+```sh
+sudo apt install build-essential devscripts equivs
+sudo mk-build-deps --install --remove debian/control   # build dependencies
+dpkg-buildpackage -us -uc -b                           # → ../ncolorcode_*.deb
+sudo apt install ../ncolorcode_0.1.0-1_amd64.deb
+```
+
+There's no `nco.1` man page link, because Debian's netCDF `nco` package owns
+that file; `man nco` still finds this page through its NAME line, unless
+that package is installed.
 
 ## License
 

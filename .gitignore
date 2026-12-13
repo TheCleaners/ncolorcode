@@ -9,3 +9,14 @@
 .idea/
 *.swp
 *~
+
+# dpkg-buildpackage in the source tree
+/obj-*/
+/debian/.debhelper/
+/debian/ncolorcode/
+/debian/ncolorcode-dbgsym/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/*.substvars
+/debian/*.debhelper.log
+/debian/tmp/

@@ -1,0 +1,150 @@
+.\" SPDX-License-Identifier: MIT
+.\" Keep in step with --help (src/cli/Cli.cpp) and docs/ux.md; tests/test_manpage.cpp checks the options.
+.TH NCOLORCODE 1 "2026-12-13" "ncolorcode 0.1.0" "User Commands"
+.SH NAME
+ncolorcode, nco \- decode electronic component colour bands and printed markings
+.SH SYNOPSIS
+.B ncolorcode
+.br
+.B ncolorcode
+.RI [ options ]
+.IR band ...
+.br
+.B ncolorcode
+.RI [ options ]
+.IR marking | value
+.SH DESCRIPTION
+.B ncolorcode
+(also installed as
+.BR nco )
+decodes resistor and inductor colour bands, printed resistor, capacitor and
+inductor codes, and typed values.
+.PP
+With no arguments on a terminal it opens an interactive screen: pick the
+bands with the keys or the mouse, or type a marking, and the reading updates
+as you go.
+Press
+.B F1
+or
+.B ?
+there for the keys.
+.PP
+With arguments it prints one reading and exits.
+If every argument is a colour the arguments are bands, read in either
+direction; otherwise they are a marking or a value.
+.SS Bands
+Resistors: 3 to 6 bands per IEC 60062, and a single black band for a
+zero-ohm link.
+Inductors: the EIA code (value in \(*mH) and MIL-PRF-15305 (a wide silver
+band first, gold in a value band as the decimal point).
+Without
+.B \-t
+a code that is only valid as an inductor is read as one.
+.PP
+Colours can be full names, IEC 60757 codes
+.RB ( "ye vt rd gd" ),
+or one argument with separators
+.RB ( ye\-vt\-rd\-gd ).
+.BR gray ,
+.B purple
+and
+.B vi
+are accepted; abbreviations that charts disagree on, such as
+.B gr
+and
+.BR bl ,
+are rejected with a hint.
+.SS Markings and values
+3- and 4-digit resistor codes, EIA-96 codes
+.RB ( 01C ),
+letter codes
+.RB ( 4K7 ", " R47 ", " 4n7 ", " 4N7 ),
+capacitor codes with tolerance and EIA voltage letters
+.RB ( 104J ", " 2A104K ),
+and values with units
+.RB ( 4.7k ", " 10uH ", " 100nF ).
+Every plausible reading is shown, the most likely first, along with other
+markings for the same value and its colour bands.
+.SH OPTIONS
+.TP
+.BR \-t ", " \-\-type " " \fIr\fR|\fIl\fR|\fIc\fR
+Read as a resistor, inductor or capacitor.
+The default is automatic.
+.TP
+.BR \-b ", " \-\-bands " " \fI4\fR|\fI5\fR
+How many bands to show for a value.
+The default is 4 when the value has two significant digits, else 5.
+.TP
+.BR \-i ", " \-\-interactive
+Open the interactive screen with the arguments filled in.
+.TP
+.B \-\-json
+Print the reading as one JSON document (schema
+.BR ncolorcode/1 ,
+described in docs/ux.md).
+Exit codes are unchanged.
+.TP
+.BR \-\-color= \fIwhen\fR
+.BR auto " (the default), " always " or " never .
+.B auto
+uses colour only on a terminal and honours
+.BR NO_COLOR .
+.TP
+.BR \-h ", " \-\-help
+Show a short help.
+.TP
+.BR \-V ", " \-\-version
+Show the version.
+.SH EXIT STATUS
+.TP
+.B 0
+Decoded.
+.TP
+.B 1
+Well formed but not a valid code, such as gold as a first band.
+.TP
+.B 2
+Usage error, or a marking that can't be read at all.
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+If set and not empty, no colour (attributes only).
+.TP
+.B NCOLORCODE_COLOR
+Force a colour level:
+.BR truecolor ", " 256 ", " 16 ", " mono " or " none .
+.TP
+.BR COLORTERM ", " TERM
+Used to detect the colour level.
+.TP
+.B XDG_CONFIG_HOME
+Where the settings file lives.
+.SH FILES
+.TP
+.I $XDG_CONFIG_HOME/ncolorcode/config
+.RI ( ~/.config/ncolorcode/config
+by default) holds the interactive screen's settings as
+.I key = value
+lines: theme, last screen, part type, band count, and
+.BR "mouse = on" | off .
+.SH EXAMPLES
+.nf
+$ nco yellow violet red gold
+4.7 k\(*W \(+-5%  (4.465 k\(*W \[u2026] 4.935 k\(*W)  E24 \[u2713]
+.sp
+$ nco 2A104K
+100 nF \(+-10% 100 V  3\-digit capacitor code: 10 \(mu 10\[u2074] pF
+.sp
+$ nco \-\-json 4K7 | jq .readings[0].value
+4700
+.fi
+.SH NOTES
+Copying in the interactive screen uses OSC 52, which some terminals and tmux
+turn off; in tmux, set
+.BR "set \-g set\-clipboard on" .
+While the mouse is on, most terminals select text with Shift held;
+.B F4
+turns the mouse off.
+.SH SEE ALSO
+.UR https://github.com/TheCleaners/ncolorcode
+.UE

@@ -6,6 +6,7 @@ add_executable(ncolorcode_tests
     test_grid.cpp
     test_json.cpp
     test_keys.cpp
+    test_manpage.cpp
     test_marking.cpp
     test_term_colour.cpp
     test_tty.cpp
@@ -15,6 +16,8 @@ add_executable(ncolorcode_tests
     test_value.cpp
     test_version.cpp)
 target_compile_definitions(ncolorcode_tests PRIVATE
+    NCOLORCODE_MANPAGE="${PROJECT_SOURCE_DIR}/docs/ncolorcode.1"
+    NCOLORCODE_DEBIAN_CHANGELOG="${PROJECT_SOURCE_DIR}/debian/changelog"
     NCOLORCODE_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden"
     NCOLORCODE_BINARY="$<TARGET_FILE:ncolorcode>")
 target_link_libraries(ncolorcode_tests PRIVATE

@@ -61,6 +61,11 @@ formatting, styling, the CLI itself) is one, and is tested directly. Catch2
 test names must not start with `-` (CTest passes the name to the binary as an
 argument).
 
+Version bumps: `project(VERSION)` in CMakeLists.txt, the `.TH` line of
+docs/ncolorcode.1 and a new debian/changelog entry (`dch -v X.Y.Z-1`), all
+in one commit; tests/test_manpage.cpp fails if they disagree. New options go
+in --help and the man page together (the same test checks).
+
 Golden snapshots: after an intended change to the TUI's look or to the
 `--json` documents, regenerate with
 `NCOLORCODE_UPDATE_GOLDEN=1 ./build/debug/tests/ncolorcode_tests '[golden],[json]'`

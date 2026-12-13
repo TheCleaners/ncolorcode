@@ -1,8 +1,8 @@
 # ncolorcode UX design
 
 Status: **agreed v1 spec** (2026-12-13). The CLI (§4, including `--json`) and
-the TUI with keyboard and mouse (§2.1, §2.2, §5–§7) are implemented. Not yet:
-capacitor colour codes.
+the TUI with keyboard and mouse (§2.1, §2.2, §5–§7) are implemented, which
+completes v1. Capacitor colour codes are deferred (§9, decision 6).
 The code follows this document, not the other way round; when behaviour
 changes, update this document in the same commit. Decisions on the open
 questions are recorded in §9.
@@ -404,3 +404,11 @@ Resolved 2026-12-13:
 4. **Default band count:** the last one used, 4 on first run.
 5. **Body colour:** beige for 3- and 4-band, blue for 5- and 6-band, as a
    cosmetic cue only.
+6. **Capacitor colour codes are not in v1.** They are found mostly on older
+   parts (tantalum beads, mica, tubular ceramics, "tropical fish" polyester
+   capacitors), and published charts disagree on band order, the voltage band
+   and some colours. Getting them wrong would be worse than leaving them out;
+   they come back when they can be checked against primary sources (the old
+   EIA and manufacturer documents). Until then, capacitor bands (`-t c` with
+   colours, or `C` on the Bands screen) say "capacitor colour codes aren't
+   supported yet" rather than guess.

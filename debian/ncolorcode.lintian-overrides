@@ -1,0 +1,4 @@
+# nco is an alias of ncolorcode, documented in ncolorcode(1) (its NAME line
+# lists nco, so man-db finds it). An nco.1 link can't be shipped: the netCDF
+# "nco" package owns /usr/share/man/man1/nco.1.gz.
+no-manual-page [usr/bin/nco]
