@@ -36,7 +36,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            ca-certificates cmake ninja-build g++ clang clang-tidy catch2
+            ca-certificates cmake ninja-build g++ clang clang-tidy libclang-rt-dev catch2
 
       - name: Configure
         run: cmake --preset ${{ matrix.preset }}
