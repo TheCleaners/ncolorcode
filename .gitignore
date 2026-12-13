@@ -1,0 +1,11 @@
+# build trees (CMake presets put everything under build/<preset>)
+/build/
+/build-*/
+/compile_commands.json
+/.cache/
+
+# editors
+.vscode/
+.idea/
+*.swp
+*~
