@@ -115,12 +115,11 @@ on both, including the pseudo-terminal test of the interactive app.
   cmake --build build && ctest --test-dir build
   ```
 
-  pkgsrc's Clang also works with `libc++`
-  (`-DCMAKE_CXX_FLAGS="-stdlib=libc++ -I/usr/pkg/include/c++/v1"
-  -DCMAKE_EXE_LINKER_FLAGS="-stdlib=libc++ -L/usr/pkg/lib -Wl,-R/usr/pkg/lib"`),
-  but then
-  build without tests (`-DNCOLORCODE_BUILD_TESTS=OFF`): pkgsrc's Catch2 is
-  built against GCC's `libstdc++`.
+  pkgsrc's Clang also works with `libc++`, but then build without the
+  tests (`-DNCOLORCODE_BUILD_TESTS=OFF`), since pkgsrc's Catch2 is built
+  against GCC's `libstdc++`:
+  `-DCMAKE_CXX_FLAGS="-stdlib=libc++ -I/usr/pkg/include/c++/v1"
+  -DCMAKE_EXE_LINKER_FLAGS="-stdlib=libc++ -L/usr/pkg/lib -Wl,-R/usr/pkg/lib"`.
 
 ### Debian package
 
