@@ -342,7 +342,9 @@ very fast reads as Alt + that letter, which is what terminals send for it.
 
 **Start-up:** `nco` with no arguments on a terminal opens the TUI. `nco -i
 ARGS…` opens it pre-filled: colours go to Bands, anything else to Marking.
-Pre-fills win over the saved screen and band count.
+Pre-fills win over the saved screen and band count. Bands open as the part
+the CLI would read them as (`nco -i sr bu gd gy sr` opens as a MIL inductor),
+unless `-t` is given.
 
 Settings saved between runs in `$XDG_CONFIG_HOME/ncolorcode/config` (or
 `~/.config/ncolorcode/config`): theme, last screen, part type, band count,

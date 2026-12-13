@@ -823,9 +823,14 @@ Output run(std::span<const std::string_view> args, const Environment &env)
         text += std::format("{}{}", text.empty() ? "" : " ", a);
     if (opts->interactive && !ambiguous) {
         Output o;
+        // Bands open as the part the CLI would read them as: a MIL-PRF-15305
+        // code opens as an inductor, not as an invalid resistor.
+        std::optional<Part> part = opts->part;
+        if (!part && !notColour && !bands.empty())
+            part = chooseBands(bands, std::nullopt).part;
         o.tui = ui::Launch{.bands = notColour ? std::vector<Colour>{} : bands,
                            .marking = notColour ? text : std::string{},
-                           .part = opts->part};
+                           .part = part};
         o.color = opts->color;
         return o;
     }

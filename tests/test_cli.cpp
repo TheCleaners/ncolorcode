@@ -199,6 +199,14 @@ TEST_CASE("interactive option asks for the TUI with pre-fills", "[cli][tui]")
     CHECK(bands.tui->bands.size() == 4);
     CHECK(bands.tui->marking.empty());
     CHECK(bands.out.empty());
+    CHECK(bands.tui->part == Part::Resistor);
+
+    // The TUI opens on the part the CLI would read: MIL-PRF-15305 is an inductor.
+    const auto mil = runWith({"-i", "sr", "bu", "gd", "gy", "sr"});
+    REQUIRE(mil.tui);
+    CHECK(mil.tui->part == Part::Inductor);
+    // ...unless -t says otherwise.
+    CHECK(runWith({"-i", "-t", "r", "sr", "bu", "gd", "gy", "sr"}).tui->part == Part::Resistor);
 
     const auto marking = runWith({"--interactive", "-t", "c", "2A", "104K"});
     REQUIRE(marking.tui);
