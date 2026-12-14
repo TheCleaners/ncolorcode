@@ -12,6 +12,11 @@ for basic terminals) and to be quick to use from the keyboard.
 
 Installs as `ncolorcode`, with the short alias `nco`.
 
+**Platforms:** Linux, NetBSD and FreeBSD, on any terminal that speaks ANSI
+escape codes. Linux is built and tested in CI on every push (GCC and Clang,
+plus a Debian package). NetBSD 11.1 and FreeBSD 15.1 are supported and tested
+by hand before releases, not in CI; see [building on the BSDs](#netbsd-and-freebsd).
+
 > **Status: early development.** The command line decodes colour bands
 > (resistors and inductors), printed markings and values, and `nco` on its own
 > opens the interactive TUI (keyboard and mouse).
@@ -99,8 +104,9 @@ Build output goes to `build/<preset>/`. Install with
 
 ### NetBSD and FreeBSD
 
-Tested on NetBSD 11.1 and FreeBSD 15.1 (amd64): the full test suite passes
-on both, including the pseudo-terminal test of the interactive app.
+Supported, and tested by hand (not in CI) on NetBSD 11.1 and FreeBSD 15.1
+(amd64): the full test suite passes on both, including the pseudo-terminal
+test of the interactive app. Last checked 2026-12-13 at commit 4d9dbfb.
 
 - **FreeBSD:** the base Clang (19) works as is:
   `pkg install cmake ninja catch2`, then the plain CMake commands above.

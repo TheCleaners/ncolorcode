@@ -72,6 +72,12 @@ docs/ncolorcode.1 and a new debian/changelog entry (`dch -v X.Y.Z-1`), all
 in one commit; tests/test_manpage.cpp fails if they disagree. New options go
 in --help and the man page together (the same test checks).
 
+BSDs: NetBSD and FreeBSD are supported but deliberately not in CI (the
+user's choice). Keep the code portable POSIX (no Linux-only headers or
+calls without a fallback), and before a release build and run the tests on
+the `nbsd11-ci` and `fbsd15-ci` VMs (README, "NetBSD and FreeBSD"), then
+update the "Last checked" line there.
+
 Golden snapshots: after an intended change to the TUI's look or to the
 `--json` documents, regenerate with
 `NCOLORCODE_UPDATE_GOLDEN=1 ./build/debug/tests/ncolorcode_tests '[golden],[json]'`
