@@ -414,3 +414,12 @@ Resolved 2026-12-13:
    EIA and manufacturer documents). Until then, capacitor bands (`-t c` with
    colours, or `C` on the Bands screen) say "capacitor colour codes aren't
    supported yet" rather than guess.
+7. **Photo reading is deferred.** Tried with local vision models through
+   llama-server, the model reading only the colours and `nco` decoding them:
+   Qwen3-VL 4B (4-bit, 2.9 GB) got 3 of 7 test photos right (every clear one;
+   wrong on tiny, low-resolution or blue-bodied parts), 8B and 8-bit versions
+   did no better, 2B and Gemma 4 E4B were worse, and every model reported
+   0.9–1.0 confidence on wrong answers. On a 4-core CPU it took 11–40 s per
+   photo. That doesn't yet earn a place in a small decoder. If it is done, it
+   may belong in a separate tool whose output is colour names, which `nco`
+   already accepts (`nco brown black red gold`, `--json`, `-i`).
